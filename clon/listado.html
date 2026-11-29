@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Catálogo de vehículos usados en Venezuela - Filtra por marca, presupuesto y compara lado a lado.">
+  <title>Catálogo de Vehículos · AutoSelect VE</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="Inicio AutoSelect VE">
+        <span class="brand-badge">AS</span>
+        <span>AutoSelect VE</span>
+      </a>
+
+      <form id="headerSearchForm" class="search-bar" role="search">
+        <label for="headerSearchInput" style="position:absolute;width:1px;height:1px;overflow:hidden;">Buscar marca o modelo</label>
+        <input id="headerSearchInput" type="search" placeholder="Buscar marca, modelo o ciudad...">
+        <button type="submit">Buscar</button>
+      </form>
+
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="index.html">Inicio</a>
+        <a href="listado.html" aria-current="page">Catálogo</a>
+        <a href="detalle.html">Destacado</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="catalog-layout">
+      <aside class="filters-sidebar" aria-label="Filtros de búsqueda">
+        <h2 class="section-title" style="margin-bottom: 14px;">Filtrar resultados</h2>
+
+        <div class="filter-group">
+          <label for="filterBrand">Marca</label>
+          <select id="filterBrand">
+            <option value="">Todas las marcas</option>
+            <option value="Ford">Ford</option>
+            <option value="Toyota">Toyota</option>
+            <option value="Honda">Honda</option>
+            <option value="Chery">Chery</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="filterMaxPrice">Presupuesto máximo (US$)</label>
+          <input id="filterMaxPrice" type="number" min="1000" step="500" placeholder="Ej. 15000">
+        </div>
+
+        <div class="filter-group">
+          <label for="sortVehicles">Ordenar por</label>
+          <select id="sortVehicles">
+            <option value="score">Mejor Índice Valor/Uso</option>
+            <option value="price-asc">Menor precio (US$)</option>
+            <option value="year-desc">Año más reciente</option>
+          </select>
+        </div>
+
+        <a href="listado.html" class="btn btn-outline" style="width: 100%; margin-top: 8px;">Limpiar filtros</a>
+      </aside>
+
+      <section aria-label="Listado de vehículos disponibles">
+        <div id="comparePanelContainer"></div>
+
+        <div class="section-header">
+          <h1 class="section-title">Vehículos Usados Disponibles</h1>
+          <span id="resultsCount" class="card-meta">Cargando...</span>
+        </div>
+
+        <div id="catalogVehiclesGrid" class="vehicles-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <aside id="compareBar" class="compare-bar" aria-label="Barra de comparación">
+    <div class="container compare-bar-inner">
+      <div>
+        <strong>Comparador Multicriterio:</strong>
+        <span id="compareCount">0 de 3 seleccionados</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-primary" onclick="openComparePanel()">Comparar ahora</button>
+        <button type="button" class="btn btn-outline" onclick="clearCompare()">Limpiar</button>
+      </div>
+    </div>
+  </aside>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>AutoSelect VE</strong> · Proyecto académico de Ingeniería Web (Sprint 1 · Recreación funcional H1.2).</p>
+    </div>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>
