@@ -11,17 +11,24 @@ const VEHICLES = [
     model: "Explorer Limited 4x4",
     year: 2010,
     km: 232700,
-    priceUsd: 13800,
+    priceUsd: 10000,
     city: "Caracas - Distrito Capital",
     transmission: "Automática",
     fuel: "Gasolina",
     color: "Marrón Bronce",
-    doors: 5,
+    doors: 4,
     bodyType: "Camioneta SUV",
-    imageUrl: "img/Ford Explorer 2010.png",
+    imageUrl: "img/Ford Explorer 2010/1.png",
     gallery: [
-      "img/Ford Explorer 2010.png",
-      "img/Ford Explorer XLT 2011.png"
+      "img/Ford Explorer 2010/1.png",
+      "img/Ford Explorer 2010/2.png",
+      "img/Ford Explorer 2010/3.png",
+      "img/Ford Explorer 2010/4.png",
+      "img/Ford Explorer 2010/5.png",
+      "img/Ford Explorer 2010/6.png",
+      "img/Ford Explorer 2010/7.png",
+      "img/Ford Explorer 2010/8.png",
+      "img/Ford Explorer 2010/9.png"
     ],
     description:
       "Camioneta en excelente estado mecánico, tapicería de cuero bien conservada, aire acondicionado dual, cauchos al 80% y mantenimiento al día."
@@ -32,17 +39,20 @@ const VEHICLES = [
     model: "Corolla XEi Full Equipo",
     year: 2014,
     km: 105673,
-    priceUsd: 18500,
+    priceUsd: 11500,
     city: "Caracas - El Hatillo",
     transmission: "Automática",
     fuel: "Gasolina",
     color: "Blanco",
     doors: 4,
     bodyType: "Sedán",
-    imageUrl: "img/Toyota corolla 2014.png",
+    imageUrl: "img/Toyota corolla 2014/1.png",
     gallery: [
-      "img/Toyota corolla 2014.png",
-      "img/Toyota Yaris 2012.png"
+      "img/Toyota corolla 2014/1.png",
+      "img/Toyota corolla 2014/2.png",
+      "img/Toyota corolla 2014/3.png",
+      "img/Toyota corolla 2014/4.png",
+      "img/Toyota corolla 2014/5.png"
     ],
     description:
       "Único dueño, historial de servicios comprobable, bajo kilometraje para su año, pantalla multimedia y batería nueva."
@@ -53,17 +63,20 @@ const VEHICLES = [
     model: "Civic Emotion",
     year: 2008,
     km: 294100,
-    priceUsd: 11500,
+    priceUsd: 8500,
     city: "Caracas - Baruta",
     transmission: "Automática",
     fuel: "Gasolina",
     color: "Negro",
     doors: 4,
     bodyType: "Sedán",
-    imageUrl: "img/Honda Civi 2008.png",
+    imageUrl: "img/Honda Civi 2008/1.png",
     gallery: [
-      "img/Honda Civi 2008.png",
-      "img/Toyota corolla 2014.png"
+      "img/Honda Civi 2008/1.png",
+      "img/Honda Civi 2008/2.png",
+      "img/Honda Civi 2008/3.png",
+      "img/Honda Civi 2008/4.png",
+      "img/Honda Civi 2008/5.png"
     ],
     description:
       "Motor i-VTEC impecable, tren delantero recién hecho, consumo eficiente en ciudad y documentación lista para firmar."
@@ -74,17 +87,21 @@ const VEHICLES = [
     model: "X1 Hatchback",
     year: 2014,
     km: 205000,
-    priceUsd: 8500,
+    priceUsd: 4500,
     city: "Caracas - Baruta",
     transmission: "Sincrónica",
     fuel: "Gasolina",
     color: "Plata",
-    doors: 5,
+    doors: 4,
     bodyType: "Hatchback",
-    imageUrl: "img/CHERY X1 2014.png",
+    imageUrl: "img/CHERY X1 2014/1.png",
     gallery: [
-      "img/CHERY X1 2014.png",
-      "img/Toyota Yaris 2012.png"
+      "img/CHERY X1 2014/1.png",
+      "img/CHERY X1 2014/2.png",
+      "img/CHERY X1 2014/3.png",
+      "img/CHERY X1 2014/4.png",
+      "img/CHERY X1 2014/5.png",
+      "img/CHERY X1 2014/6.png"
     ],
     description:
       "Económico en combustible y repuestos, aire acondicionado enfriando perfecto, ideal para uso diario en ciudad."
@@ -95,17 +112,23 @@ const VEHICLES = [
     model: "Explorer XLT",
     year: 2011,
     km: 173000,
-    priceUsd: 14250,
+    priceUsd: 11200,
     city: "Maracay - Aragua",
     transmission: "Automática",
     fuel: "Gasolina",
     color: "Blanco",
-    doors: 5,
+    doors: 4,
     bodyType: "Camioneta SUV",
-    imageUrl: "img/Ford Explorer XLT 2011.png",
+    imageUrl: "img/Ford Explorer XLT 2011/1.png",
     gallery: [
-      "img/Ford Explorer XLT 2011.png",
-      "img/Ford Explorer 2010.png"
+      "img/Ford Explorer XLT 2011/1.png",
+      "img/Ford Explorer XLT 2011/2.png",
+      "img/Ford Explorer XLT 2011/3.png",
+      "img/Ford Explorer XLT 2011/4.png",
+      "img/Ford Explorer XLT 2011/5.png",
+      "img/Ford Explorer XLT 2011/6.png",
+      "img/Ford Explorer XLT 2011/7.png",
+      "img/Ford Explorer XLT 2011/8.png"
     ],
     description:
       "Tres filas de asientos, cámara de retroceso, sensores de estacionamiento y suspensión en óptimas condiciones."
@@ -116,17 +139,22 @@ const VEHICLES = [
     model: "Yaris Belta",
     year: 2012,
     km: 148000,
-    priceUsd: 12900,
+    priceUsd: 11000,
     city: "Valencia - Carabobo",
     transmission: "Automática",
     fuel: "Gasolina",
     color: "Blanco",
-    doors: 5,
+    doors: 4,
     bodyType: "Hatchback",
-    imageUrl: "img/Toyota Yaris 2012.png",
+    imageUrl: "img/Toyota Yaris 2012/1.png",
     gallery: [
-      "img/Toyota Yaris 2012.png",
-      "img/Toyota corolla 2014.png"
+      "img/Toyota Yaris 2012/1.png",
+      "img/Toyota Yaris 2012/2.png",
+      "img/Toyota Yaris 2012/3.png",
+      "img/Toyota Yaris 2012/4.png",
+      "img/Toyota Yaris 2012/5.png",
+      "img/Toyota Yaris 2012/6.png",
+      "img/Toyota Yaris 2012/7.png"
     ],
     description:
       "Muy confiable y comercial, pintura original, rines de aluminio y juego de llaves completo."
@@ -380,7 +408,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const score = computeValueScore(vehicle);
     const priceBs = Math.round(vehicle.priceUsd * TASA_BCV).toLocaleString("es-VE");
 
-    const angles = ["Vista Frontal", "Vista Relacionada"];
     const photos = vehicle.gallery || [vehicle.imageUrl];
 
     detailContainer.innerHTML = `
@@ -398,14 +425,14 @@ document.addEventListener("DOMContentLoaded", () => {
         <div>
           <section class="detail-gallery" aria-label="Galería del vehículo">
             <div id="mainGalleryView" class="card-media">
-              ${buildVehiclePhoto(vehicle, photos[0], angles[0], true)}
+              ${buildVehiclePhoto(vehicle, photos[0], "Foto 1", true)}
             </div>
-            <div class="thumbs-row" role="tablist" aria-label="Vistas disponibles">
+            <div class="thumbs-row" role="tablist" aria-label="Fotos disponibles">
               ${photos
                 .map(
                   (photoUrl, idx) => `
-                <button type="button" class="thumb-btn ${idx === 0 ? "active" : ""}" data-photo="${photoUrl}" data-angle="${angles[idx] || "Vista"}" aria-label="Ver ${angles[idx] || "Vista"}">
-                  ${buildVehiclePhoto(vehicle, photoUrl, angles[idx] || "Vista", false)}
+                <button type="button" class="thumb-btn ${idx === 0 ? "active" : ""}" data-photo="${photoUrl}" data-angle="Foto ${idx + 1}" aria-label="Ver Foto ${idx + 1}">
+                  ${buildVehiclePhoto(vehicle, photoUrl, `Foto ${idx + 1}`, false)}
                 </button>
               `
                 )
