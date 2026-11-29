@@ -15,10 +15,14 @@ const VEHICLES = [
     city: "Caracas - Distrito Capital",
     transmission: "Automática",
     fuel: "Gasolina",
-    color: "Negro",
+    color: "Marrón Bronce",
     doors: 5,
     bodyType: "Camioneta SUV",
-    accentColor: "#1f2937",
+    imageUrl: "img/Ford Explorer 2010.png",
+    gallery: [
+      "img/Ford Explorer 2010.png",
+      "img/Ford Explorer XLT 2011.png"
+    ],
     description:
       "Camioneta en excelente estado mecánico, tapicería de cuero bien conservada, aire acondicionado dual, cauchos al 80% y mantenimiento al día."
   },
@@ -32,10 +36,14 @@ const VEHICLES = [
     city: "Caracas - El Hatillo",
     transmission: "Automática",
     fuel: "Gasolina",
-    color: "Gris Plomo",
+    color: "Blanco",
     doors: 4,
     bodyType: "Sedán",
-    accentColor: "#4b5563",
+    imageUrl: "img/Toyota corolla 2014.png",
+    gallery: [
+      "img/Toyota corolla 2014.png",
+      "img/Toyota Yaris 2012.png"
+    ],
     description:
       "Único dueño, historial de servicios comprobable, bajo kilometraje para su año, pantalla multimedia y batería nueva."
   },
@@ -49,10 +57,14 @@ const VEHICLES = [
     city: "Caracas - Baruta",
     transmission: "Automática",
     fuel: "Gasolina",
-    color: "Plata",
+    color: "Negro",
     doors: 4,
     bodyType: "Sedán",
-    accentColor: "#9ca3af",
+    imageUrl: "img/Honda Civi 2008.png",
+    gallery: [
+      "img/Honda Civi 2008.png",
+      "img/Toyota corolla 2014.png"
+    ],
     description:
       "Motor i-VTEC impecable, tren delantero recién hecho, consumo eficiente en ciudad y documentación lista para firmar."
   },
@@ -66,10 +78,14 @@ const VEHICLES = [
     city: "Caracas - Baruta",
     transmission: "Sincrónica",
     fuel: "Gasolina",
-    color: "Rojo",
+    color: "Plata",
     doors: 5,
     bodyType: "Hatchback",
-    accentColor: "#dc2626",
+    imageUrl: "img/CHERY X1 2014.png",
+    gallery: [
+      "img/CHERY X1 2014.png",
+      "img/Toyota Yaris 2012.png"
+    ],
     description:
       "Económico en combustible y repuestos, aire acondicionado enfriando perfecto, ideal para uso diario en ciudad."
   },
@@ -83,10 +99,14 @@ const VEHICLES = [
     city: "Maracay - Aragua",
     transmission: "Automática",
     fuel: "Gasolina",
-    color: "Bronce",
+    color: "Blanco",
     doors: 5,
     bodyType: "Camioneta SUV",
-    accentColor: "#78350f",
+    imageUrl: "img/Ford Explorer XLT 2011.png",
+    gallery: [
+      "img/Ford Explorer XLT 2011.png",
+      "img/Ford Explorer 2010.png"
+    ],
     description:
       "Tres filas de asientos, cámara de retroceso, sensores de estacionamiento y suspensión en óptimas condiciones."
   },
@@ -100,10 +120,14 @@ const VEHICLES = [
     city: "Valencia - Carabobo",
     transmission: "Automática",
     fuel: "Gasolina",
-    color: "Azul Marino",
-    doors: 4,
-    bodyType: "Sedán",
-    accentColor: "#1e40af",
+    color: "Blanco",
+    doors: 5,
+    bodyType: "Hatchback",
+    imageUrl: "img/Toyota Yaris 2012.png",
+    gallery: [
+      "img/Toyota Yaris 2012.png",
+      "img/Toyota corolla 2014.png"
+    ],
     description:
       "Muy confiable y comercial, pintura original, rines de aluminio y juego de llaves completo."
   }
@@ -117,35 +141,20 @@ function computeValueScore(vehicle) {
   return Math.round(priceScore * 0.4 + yearScore * 0.3 + kmScore * 0.3);
 }
 
-/* --- Generador de Ilustración Vectorial Propia (Sin peso de red externo) --- */
-function buildVehicleIllustration(vehicle, angleLabel = "Vista Frontal 3/4") {
-  const isSuv = vehicle.bodyType.includes("SUV") || vehicle.bodyType.includes("Hatchback");
-  const roofPath = isSuv
-    ? "M 95 95 L 135 55 L 285 55 L 315 95 Z"
-    : "M 105 95 L 145 58 L 260 58 L 295 95 Z";
-
+/* --- Renderizado de Fotografía Local Optimizada --- */
+function buildVehiclePhoto(vehicle, photoUrl, angleLabel = "Vista Principal", eager = false) {
+  const src = encodeURI(photoUrl || vehicle.imageUrl);
+  const loadingAttr = eager ? "eager" : "lazy";
   return `
-    <svg viewBox="0 0 400 220" width="100%" height="100%" role="img" aria-label="${vehicle.brand} ${vehicle.model} ${vehicle.year} - ${angleLabel}">
-      <defs>
-        <linearGradient id="bg-${vehicle.id}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#e5e7eb"/>
-          <stop offset="100%" stop-color="#d1d5db"/>
-        </linearGradient>
-      </defs>
-      <rect width="400" height="220" fill="url(#bg-${vehicle.id})"/>
-      <ellipse cx="200" cy="176" rx="145" ry="12" fill="rgba(17,24,39,0.18)"/>
-      <path d="${roofPath}" fill="${vehicle.accentColor}" opacity="0.9"/>
-      <rect x="65" y="92" width="270" height="58" rx="18" fill="${vehicle.accentColor}"/>
-      <path d="${roofPath}" fill="#dbeafe" opacity="0.45" transform="scale(0.88) translate(27,12)"/>
-      <circle cx="122" cy="152" r="24" fill="#111827"/>
-      <circle cx="122" cy="152" r="11" fill="#9ca3af"/>
-      <circle cx="278" cy="152" r="24" fill="#111827"/>
-      <circle cx="278" cy="152" r="11" fill="#9ca3af"/>
-      <rect x="322" y="106" width="12" height="14" rx="3" fill="#fef08a"/>
-      <text x="20" y="204" font-family="sans-serif" font-size="12" font-weight="700" fill="#374151">
-        ${vehicle.brand.toUpperCase()} ${vehicle.model} · ${angleLabel}
-      </text>
-    </svg>
+    <img
+      src="${src}"
+      alt="${vehicle.brand} ${vehicle.model} ${vehicle.year} - ${angleLabel}"
+      width="800"
+      height="500"
+      loading="${loadingAttr}"
+      decoding="async"
+      style="width: 100%; height: 100%; object-fit: cover;"
+    />
   `;
 }
 
@@ -259,13 +268,14 @@ function openComparePanel() {
 }
 
 /* --- Renderizado de Tarjetas --- */
-function createVehicleCardHTML(vehicle) {
+function createVehicleCardHTML(vehicle, index = 0) {
   const score = computeValueScore(vehicle);
+  const eager = index < 3;
   return `
     <article class="vehicle-card">
       <a href="detalle.html?id=${vehicle.id}" class="card-media" aria-label="Ver detalles de ${vehicle.brand} ${vehicle.model}">
         <span class="badge-score">Índice ${score}/100</span>
-        ${buildVehicleIllustration(vehicle)}
+        ${buildVehiclePhoto(vehicle, vehicle.imageUrl, "Vista Principal", eager)}
       </a>
       <div class="card-body">
         <div class="card-price">US$ ${vehicle.priceUsd.toLocaleString("es-VE")}</div>
@@ -285,7 +295,6 @@ function createVehicleCardHTML(vehicle) {
 
 /* --- Inicialización por Página --- */
 document.addEventListener("DOMContentLoaded", () => {
-  // Buscador global en cabecera
   const searchForm = document.getElementById("headerSearchForm");
   if (searchForm) {
     searchForm.addEventListener("submit", (e) => {
@@ -298,7 +307,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // 1. Pantalla Home (index.html)
   const featuredGrid = document.getElementById("featuredVehiclesGrid");
   if (featuredGrid) {
-    featuredGrid.innerHTML = VEHICLES.slice(0, 3).map(createVehicleCardHTML).join("");
+    featuredGrid.innerHTML = VEHICLES.slice(0, 3)
+      .map((v, idx) => createVehicleCardHTML(v, idx))
+      .join("");
   }
 
   // 2. Pantalla Listado (listado.html)
@@ -343,7 +354,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       catalogGrid.innerHTML =
         filtered.length > 0
-          ? filtered.map(createVehicleCardHTML).join("")
+          ? filtered.map((v, idx) => createVehicleCardHTML(v, idx)).join("")
           : `<p>No encontramos vehículos con esos filtros. Prueba ampliando el presupuesto o limpiando la búsqueda.</p>`;
 
       updateCompareUI();
@@ -369,7 +380,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const score = computeValueScore(vehicle);
     const priceBs = Math.round(vehicle.priceUsd * TASA_BCV).toLocaleString("es-VE");
 
-    const angles = ["Vista Frontal 3/4", "Perfil Lateral", "Interior y Tablero", "Maletero"];
+    const angles = ["Vista Frontal", "Vista Relacionada"];
+    const photos = vehicle.gallery || [vehicle.imageUrl];
 
     detailContainer.innerHTML = `
       <nav class="breadcrumb" aria-label="Ruta de navegación">
@@ -386,14 +398,14 @@ document.addEventListener("DOMContentLoaded", () => {
         <div>
           <section class="detail-gallery" aria-label="Galería del vehículo">
             <div id="mainGalleryView" class="card-media">
-              ${buildVehicleIllustration(vehicle, angles[0])}
+              ${buildVehiclePhoto(vehicle, photos[0], angles[0], true)}
             </div>
             <div class="thumbs-row" role="tablist" aria-label="Vistas disponibles">
-              ${angles
+              ${photos
                 .map(
-                  (angle, idx) => `
-                <button type="button" class="thumb-btn ${idx === 0 ? "active" : ""}" data-angle="${angle}" aria-label="Ver ${angle}">
-                  ${buildVehicleIllustration(vehicle, angle)}
+                  (photoUrl, idx) => `
+                <button type="button" class="thumb-btn ${idx === 0 ? "active" : ""}" data-photo="${photoUrl}" data-angle="${angles[idx] || "Vista"}" aria-label="Ver ${angles[idx] || "Vista"}">
+                  ${buildVehiclePhoto(vehicle, photoUrl, angles[idx] || "Vista", false)}
                 </button>
               `
                 )
@@ -455,7 +467,12 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".thumb-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        mainView.innerHTML = buildVehicleIllustration(vehicle, btn.getAttribute("data-angle"));
+        mainView.innerHTML = buildVehiclePhoto(
+          vehicle,
+          btn.getAttribute("data-photo"),
+          btn.getAttribute("data-angle"),
+          true
+        );
       });
     });
   }
