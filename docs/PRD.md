@@ -75,66 +75,100 @@ Entre 5 y 8 funcionalidades que SÍ entran este semestre:
 
 ## 8. Modelo de datos
 
+El esquema relacional de **AutoSelect VE** consta de **7 tablas** normalizadas en PostgreSQL e incluye **dos relaciones muchos a muchos (N:M)** resueltas mediante tablas asociativas (`favorites` y `comparison_vehicles`):
+
 ```mermaid
 erDiagram
-  USUARIO ||--o{ VEHICULO : publica
-  USUARIO ||--o{ FAVORITO : guarda
-  USUARIO ||--o{ CITA : solicita
-  VEHICULO ||--o{ FAVORITO : es_guardado_en
-  VEHICULO ||--o{ CITA : tiene
-  VEHICULO ||--o{ ESPECIFICACION_EXTRA : posee
+  users ||--o{ vehicles : "publica (seller_id)"
+  users ||--o{ favorites : "guarda"
+  vehicles ||--o{ favorites : "es_guardado_en"
+  users ||--o{ comparisons : "crea"
+  comparisons ||--|{ comparison_vehicles : "incluye"
+  vehicles ||--o{ comparison_vehicles : "evaluado_en"
+  vehicles ||--o{ vehicle_specs : "posee"
+  users ||--o{ appointments : "solicita (buyer_id)"
+  vehicles ||--o{ appointments : "tiene"
 
-  USUARIO {
-    int id PK
-    text nombre
-    text email UK
-    text password_hash
-    text telefono
-    text rol
-    timestamptz creado_en
+  users {
+    serial id PK
+    varchar full_name "NOT NULL"
+    varchar email UK "NOT NULL"
+    text password_hash "NOT NULL"
+    varchar phone "NOT NULL"
+    varchar role "NOT NULL, CHECK (comprador|vendedor|concesionario)"
+    varchar city "NOT NULL"
+    timestamptz created_at "NOT NULL DEFAULT now()"
   }
 
-  VEHICULO {
-    int id PK
-    int vendedor_id FK
-    text marca
-    text modelo
-    int anio
-    numeric precio
-    int kilometraje
-    text transmision
-    text combustible
-    text color
-    text descripcion
-    text imagen_url
-    text estado
-    timestamptz creado_en
+  vehicles {
+    serial id PK
+    int seller_id FK "NOT NULL -> users(id)"
+    varchar brand "NOT NULL"
+    varchar model "NOT NULL"
+    int year "NOT NULL, CHECK (1950..actual+1)"
+    numeric price_usd "NOT NULL, CHECK (> 0)"
+    int mileage_km "NOT NULL, CHECK (>= 0)"
+    varchar transmission "NOT NULL, CHECK (automatica|sincronica)"
+    varchar fuel_type "NOT NULL, CHECK (gasolina|diesel|hibrido|electrico)"
+    varchar city "NOT NULL"
+    varchar color "NOT NULL"
+    text description "NOT NULL DEFAULT ''"
+    text image_url "NOT NULL"
+    varchar status "NOT NULL, CHECK (disponible|reservado|vendido)"
+    timestamptz created_at "NOT NULL DEFAULT now()"
   }
 
-  ESPECIFICACION_EXTRA {
-    int id PK
-    int vehiculo_id FK
-    text categoria
-    text valor
+  vehicle_specs {
+    serial id PK
+    int vehicle_id FK "NOT NULL -> vehicles(id) ON DELETE CASCADE"
+    varchar category "NOT NULL"
+    varchar spec_value "NOT NULL"
   }
 
-  FAVORITO {
-    int id PK
-    int usuario_id FK
-    int vehiculo_id FK
-    timestamptz creado_en
+  favorites {
+    serial id PK
+    int user_id FK "NOT NULL -> users(id) ON DELETE CASCADE"
+    int vehicle_id FK "NOT NULL -> vehicles(id) ON DELETE CASCADE"
+    timestamptz created_at "NOT NULL DEFAULT now()"
   }
 
-  CITA {
-    int id PK
-    int vehiculo_id FK
-    int comprador_id FK
-    timestamptz fecha_cita
-    text estado
-    text notas
-    timestamptz creado_en
+  comparisons {
+    serial id PK
+    int user_id FK "NOT NULL -> users(id) ON DELETE CASCADE"
+    varchar title "NOT NULL"
+    int weight_price "NOT NULL DEFAULT 40"
+    int weight_year "NOT NULL DEFAULT 30"
+    int weight_mileage "NOT NULL DEFAULT 30"
+    timestamptz created_at "NOT NULL DEFAULT now()"
+  }
+
+  comparison_vehicles {
+    int comparison_id PK,FK "NOT NULL -> comparisons(id) ON DELETE CASCADE"
+    int vehicle_id PK,FK "NOT NULL -> vehicles(id) ON DELETE CASCADE"
+    int position "NOT NULL, CHECK (1..4)"
+  }
+
+  appointments {
+    serial id PK
+    int vehicle_id FK "NOT NULL -> vehicles(id) ON DELETE CASCADE"
+    int buyer_id FK "NOT NULL -> users(id) ON DELETE CASCADE"
+    timestamptz scheduled_at "NOT NULL"
+    varchar location "NOT NULL"
+    varchar status "NOT NULL, CHECK (pendiente|confirmada|cancelada|completada)"
+    text notes "NOT NULL DEFAULT ''"
+    timestamptz created_at "NOT NULL DEFAULT now()"
   }
 ```
+
+Resumen de cardinalidades y restricciones clave
+
+| Relación                                         | Tipo | Descripción                                                                                                                                                       |
+| ------------------------------------------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| users → vehicles                                 | 1:N  | Un vendedor o concesionario publica múltiples vehículos (seller_id).                                                                                              |
+| users ↔ vehicles (vía favorites)                 | N:M  | Un comprador guarda múltiples vehículos favoritos y un vehículo puede estar en favoritos de muchos usuarios (UNIQUE (user_id, vehicle_id)).                       |
+| comparisons ↔ vehicles (vía comparison_vehicles) | N:M  | Una comparativa multicriterio agrupa de 2 a 4 vehículos y un mismo vehículo puede participar en distintas comparativas (PRIMARY KEY (comparison_id, vehicle_id)). |
+| vehicles → vehicle_specs                         | 1:N  | Ficha extendida de equipamiento, historial y documentación por vehículo.                                                                                          |
+| users / vehicles → appointments                  | 1:N  | Un comprador agenda citas de inspección sobre vehículos disponibles.                                                                                              |
 
 ## 9. Reto técnico distintivo
 
