@@ -1,23 +1,50 @@
 ﻿import { z } from 'zod';
 
+const maxYear = new Date().getFullYear() + 1;
+
+export const VehicleTransmission = z.enum(['automatica', 'sincronica']);
+export type VehicleTransmission = z.infer<typeof VehicleTransmission>;
+
+export const VehicleFuelType = z.enum(['gasolina', 'diesel', 'hibrido', 'electrico']);
+export type VehicleFuelType = z.infer<typeof VehicleFuelType>;
+
+export const VehicleStatus = z.enum(['disponible', 'reservado', 'vendido']);
+export type VehicleStatus = z.infer<typeof VehicleStatus>;
+
+/** Datos validados para crear o editar un vehículo en AutoSelect VE. */
 export const VehicleInput = z.object({
-  brand: z.string().trim().min(1).max(60),
-  model: z.string().trim().min(1).max(80),
-  year: z.number().int().min(1950).max(new Date().getFullYear() + 1),
-  priceUsd: z.number().positive(),
-  mileageKm: z.number().int().min(0),
-  transmission: z.enum(['automatica', 'sincronica']),
-  fuelType: z.enum(['gasolina', 'diesel', 'hibrido', 'electrico']),
-  city: z.string().trim().min(1).max(80),
-  color: z.string().trim().min(1).max(40),
-  description: z.string().trim().max(1000).default(''),
-  sellerId: z.number().int().positive(),
+  sellerId: z.number().int().positive('El vendedor es obligatorio'),
+  brand: z.string().trim().min(1, 'La marca es obligatoria').max(60),
+  model: z.string().trim().min(1, 'El modelo es obligatorio').max(80),
+  year: z.number().int().min(1950).max(maxYear),
+  priceUsd: z.number().positive('El precio debe ser mayor a 0'),
+  mileageKm: z.number().int().min(0, 'El kilometraje no puede ser negativo'),
+  transmission: VehicleTransmission,
+  fuelType: VehicleFuelType,
+  city: z.string().trim().min(1, 'La ciudad es obligatoria').max(80),
+  color: z.string().trim().min(1, 'El color es obligatorio').max(40),
+  description: z.string().trim().default(''),
+  imageUrl: z.string().trim().min(1, 'La URL de imagen es obligatoria'),
+  status: VehicleStatus.default('disponible'),
 });
 
 export type VehicleInput = z.infer<typeof VehicleInput>;
 
-export type Vehicle = VehicleInput & {
+/** Entidad Vehicle devuelta por la API REST. */
+export type Vehicle = {
   id: number;
-  status: 'disponible' | 'reservado' | 'vendido';
+  sellerId: number;
+  brand: string;
+  model: string;
+  year: number;
+  priceUsd: number;
+  mileageKm: number;
+  transmission: VehicleTransmission;
+  fuelType: VehicleFuelType;
+  city: string;
+  color: string;
+  description: string;
+  imageUrl: string;
+  status: VehicleStatus;
   createdAt: string;
 };
