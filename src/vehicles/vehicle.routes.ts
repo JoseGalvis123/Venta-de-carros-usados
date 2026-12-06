@@ -1,7 +1,59 @@
-﻿import { Router } from 'express';
+﻿// Rutas HTTP de la entidad "vehicles" (H5.1).
+// Cada endpoint valida la entrada con Zod, delega el SQL al repositorio
+// y responde con el código de estado HTTP correspondiente:
+//   GET    /api/vehicles       200 lista de vehículos
+//   GET    /api/vehicles/:id   200 detalle de un vehículo · 404 si no existe
+//   POST   /api/vehicles       201 vehículo creado · 400 si los datos fallan
+//   PUT    /api/vehicles/:id   200 vehículo actualizado · 400 · 404
+//   DELETE /api/vehicles/:id   204 eliminado sin contenido · 404
+import { Router } from 'express';
+import { z } from 'zod';
+import { VehicleInput } from './vehicle.model.ts';
 import type { VehicleRepository } from './vehicle.repository.ts';
 
-export function createVehicleRouter(_vehicles: VehicleRepository): Router {
+/** Valida que el parámetro :id de la URL sea un número entero positivo. */
+const IdParam = z.coerce.number().int().positive();
+
+/** Construye el router Express recibiendo el repositorio por inyección de dependencias. */
+export function createVehicleRouter(vehicles: VehicleRepository): Router {
   const router = Router();
+
+  // Lista los vehículos ordenados del más reciente al más antiguo.
+  router.get('/', async (_req, res) => {
+    res.json(await vehicles.list());
+  });
+
+  // Busca un vehículo específico por su ID numérico; devuelve 404 si no existe.
+  router.get('/:id', async (req, res) => {
+    const vehicle = await vehicles.findById(IdParam.parse(req.params.id));
+    if (!vehicle) {
+      res.status(404).json({ error: 'Vehículo no encontrado' });
+      return;
+    }
+    res.json(vehicle);
+  });
+
+  // Valida el cuerpo JSON con VehicleInput e inserta un nuevo vehículo (201 Created).
+  router.post('/', async (req, res) => {
+    const input = VehicleInput.parse(req.body);
+    res.status(201).json(await vehicles.create(input));
+  });
+
+  // Valida el ID y los nuevos campos para actualizar un vehículo existente.
+  router.put('/:id', async (req, res) => {
+    const vehicle = await vehicles.update(IdParam.parse(req.params.id), VehicleInput.parse(req.body));
+    if (!vehicle) {
+      res.status(404).json({ error: 'Vehículo no encontrado' });
+      return;
+    }
+    res.json(vehicle);
+  });
+
+  // Elimina el vehículo por ID; devuelve 204 si se borró o 404 si no existía.
+  router.delete('/:id', async (req, res) => {
+    const removed = await vehicles.remove(IdParam.parse(req.params.id));
+    res.status(removed ? 204 : 404).end();
+  });
+
   return router;
 }
