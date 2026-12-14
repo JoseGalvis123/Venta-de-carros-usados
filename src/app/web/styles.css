@@ -1,4 +1,8 @@
-/* Estilos base de la plantilla. Reemplázalos por el sistema de diseño de tu producto. */
+/* ==========================================================================
+   Estilos base de AutoSelect VE · Sistema de diseño y controles de historial
+   ========================================================================== */
+
+/* Variables CSS globales (Custom Properties) para paleta de colores y bordes en modo claro */
 :root {
   --bg: #f7f7f5;
   --surface: #ffffff;
@@ -11,6 +15,7 @@
   color-scheme: light dark;
 }
 
+/* Adaptación automática al tema oscuro del sistema operativo del usuario */
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #161615;
@@ -23,10 +28,12 @@
   }
 }
 
+/* Asegura que el padding y el borde no alteren el ancho total calculado de los elementos */
 * {
   box-sizing: border-box;
 }
 
+/* Tipografía base, colores de fondo/texto e interlineado general */
 body {
   margin: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -35,6 +42,7 @@ body {
   line-height: 1.5;
 }
 
+/* Contenedor centrado de ancho máximo 720px para encabezado, contenido principal y pie */
 .site-header,
 main,
 .site-footer {
@@ -47,6 +55,7 @@ main,
   margin-bottom: 0;
 }
 
+/* Tarjetas visuales para cada bloque funcional (formulario y lista de tareas) */
 section {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -66,11 +75,13 @@ label {
   margin-bottom: 4px;
 }
 
+/* Fila flexible para alinear el campo de texto junto al botón "Agregar" */
 .row {
   display: flex;
   gap: 8px;
 }
 
+/* Campo de entrada de texto adaptado a las variables de tema */
 input[type='text'] {
   flex: 1;
   min-width: 0;
@@ -82,6 +93,7 @@ input[type='text'] {
   color: var(--text);
 }
 
+/* Estilo del botón principal de acción */
 button {
   padding: 10px 16px;
   border: 0;
@@ -93,6 +105,7 @@ button {
   cursor: pointer;
 }
 
+/* Variante de botón tipo enlace usada para eliminar elementos individuales */
 button.link {
   background: none;
   color: var(--danger);
@@ -100,29 +113,34 @@ button.link {
   font-weight: 400;
 }
 
+/* Indicador visual de foco para navegación accesible con teclado */
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
+/* Mensajes de validación o error en rojo con altura mínima reservada para evitar saltos */
 .error {
   color: var(--danger);
   min-height: 1.5em;
   margin: 8px 0 0;
 }
 
+/* Texto secundario atenuado para contadores y mensajes de estado vacío */
 .muted,
 .count {
   color: var(--muted);
   font-weight: 400;
 }
 
+/* Lista limpia sin viñetas ni márgenes por defecto */
 .task-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
+/* Fila individual de cada tarea con checkbox, etiqueta y botón de eliminar */
 .task {
   display: flex;
   align-items: center;
@@ -137,6 +155,7 @@ button.link {
   font-weight: 400;
 }
 
+/* Tacha visualmente el texto cuando la tarea está marcada como completada */
 .task.done label {
   text-decoration: line-through;
   color: var(--muted);
@@ -145,4 +164,50 @@ button.link {
 .site-footer {
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+/* ==========================================================================
+   Estilos de Historia H3.2 · Barra de controles Deshacer (Ctrl+Z) y Rehacer (Ctrl+Y)
+   ========================================================================== */
+
+/* Alinea el título de la sección a la izquierda y los botones de historial a la derecha */
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.section-header h2 {
+  margin-bottom: 0;
+}
+
+/* Separa los botones "Deshacer" y "Rehacer" entre sí */
+.history-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Estilo secundario con borde sutil para diferenciarlos del botón principal "Agregar" */
+button.secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  font-size: 0.875rem;
+}
+
+/* Indica visualmente cuando una pila está vacía (undoStack o redoStack) y el botón no se puede pulsar */
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Barra informativa que muestra cuántas acciones hay en cada pila */
+.status-bar {
+  font-size: 0.85rem;
+  margin: 0 0 8px;
+  min-height: 1.3em;
 }
