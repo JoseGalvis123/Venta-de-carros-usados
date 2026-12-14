@@ -1,26 +1,61 @@
 // Historia H5.2 · Log de operaciones con descriptores de archivo (Unidad 3).
-//
-// Tu tarea: implementar un log "append-only" (solo se agrega al final) donde cada
-// operación de escritura de la API (crear, editar, borrar) deja una línea JSON.
-// Guárdalo en la carpeta data/ (por ejemplo data/operaciones.log): está en .gitignore y,
-// dentro de Docker, es la carpeta donde la aplicación tiene permiso de escritura.
-//
-// Reglas de la historia:
-//   1. Abre el archivo UNA vez con `open` de 'node:fs/promises' en modo 'a' (append).
-//      Eso te devuelve un FileHandle: el descriptor de archivo que el sistema operativo
-//      te prestó. Imprime `handle.fd` para ver su número.
-//   2. Escribe cada operación con `handle.write(...)`.
-//   3. Ciérralo con `handle.close()` cuando el servidor se apague (ver H6.1 en src/app/server.ts).
-//      Un descriptor que no se cierra es un recurso que el sistema no recupera.
-//
-// En la defensa te preguntarán: ¿qué es un descriptor?, ¿por qué hay que cerrarlo?,
-// ¿qué pasa si el proceso muere sin cerrarlo?
+// Implementa un registro "append-only" (solo se agrega al final) usando un FileHandle
+// abierto una sola vez con 'node:fs/promises', evitando abrir y cerrar el archivo en cada petición.
+import { mkdir, open, type FileHandle } from 'node:fs/promises';
+import path from 'node:path';
+import { logger } from './logger.ts';
+
+export type OperationLogEntry = {
+  action: string;
+  entity: string;
+  id?: number;
+};
 
 export type OperationLog = {
-  write(entry: { action: string; entity: string; id?: number }): Promise<void>;
+  /** Número de descriptor de archivo asignado por el sistema operativo (fd). */
+  readonly fd: number;
+  write(entry: OperationLogEntry): Promise<void>;
   close(): Promise<void>;
 };
 
-export async function openOperationLog(_path: string): Promise<OperationLog> {
-  throw new Error('Pendiente: historia H5.2');
+/**
+ * Abre (o crea si no existe) el archivo de log en modo 'a' (append) y conserva
+ * su descriptor de archivo (FileHandle) abierto hasta que se llame a close().
+ */
+export async function openOperationLog(filePath: string): Promise<OperationLog> {
+  // Asegura que la carpeta destino (ej. data/) exista antes de pedir el descriptor al SO
+  await mkdir(path.dirname(filePath), { recursive: true });
+
+  // open(..., 'a') solicita al kernel un descriptor de archivo en modo solo-añadir
+  const handle: FileHandle = await open(filePath, 'a');
+  let closed = false;
+
+  // Imprimimos handle.fd como pide la historia para observar el descriptor asignado por el SO
+  logger.info(`Log de operaciones abierto en ${filePath} (fd=${handle.fd})`);
+
+  return {
+    get fd(): number {
+      return handle.fd;
+    },
+
+    async write(entry: OperationLogEntry): Promise<void> {
+      if (closed) {
+        throw new Error('No se puede escribir en un OperationLog ya cerrado');
+      }
+      // Cada registro es una línea JSON independiente (formato JSON Lines) con marca de tiempo ISO
+      const record = JSON.stringify({
+        timestamp: new Date().toISOString(),
+        ...entry,
+      });
+      await handle.write(`${record}\n`, null, 'utf8');
+    },
+
+    async close(): Promise<void> {
+      if (closed) return;
+      closed = true;
+      // Libera el descriptor de archivo en la tabla del sistema operativo
+      await handle.close();
+      logger.info(`Descriptor de log cerrado correctamente (fd=${handle.fd})`);
+    },
+  };
 }
