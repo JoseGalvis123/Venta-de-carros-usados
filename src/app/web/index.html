@@ -3,17 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Mi producto · proyecto de Lenguaje de Programación" />
-    <title>Mi producto</title>
+    <meta name="description" content="AutoSelect VE · Gestión de inventario y tareas con estructuras de datos" />
+    <title>AutoSelect VE</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <!-- Encabezado principal de la aplicación -->
     <header class="site-header">
-      <h1>Mi producto</h1>
-      <p>Plantilla de ejemplo. Reemplaza esta pantalla por la de tu producto.</p>
+      <h1>AutoSelect VE</h1>
+      <p>Panel de gestión con historial de acciones (Ctrl+Z / Ctrl+Y).</p>
     </header>
 
     <main>
+      <!-- Sección 1: Formulario para crear nuevos registros.
+           Conserva los mismos IDs (#task-form, #task-title) que validan las pruebas E2E de Playwright. -->
       <section aria-labelledby="new-task-title">
         <h2 id="new-task-title">Nueva tarea</h2>
         <form id="task-form" novalidate>
@@ -22,21 +25,42 @@
             <input id="task-title" name="title" type="text" maxlength="120" required autocomplete="off" />
             <button type="submit">Agregar</button>
           </div>
+          <!-- Mensaje accesible (role="alert") donde se muestran errores de validación -->
           <p id="form-error" class="error" role="alert"></p>
         </form>
       </section>
 
+      <!-- Sección 2: Listado activo y controles de las pilas Deshacer / Rehacer (Historia H3.2) -->
       <section aria-labelledby="list-title">
-        <h2 id="list-title">Tareas <span id="task-count" class="count"></span></h2>
+        <div class="section-header">
+          <h2 id="list-title">Tareas <span id="task-count" class="count"></span></h2>
+
+          <!-- Grupo de botones conectados a #undoStack y #redoStack en task.view.ts.
+               Inician deshabilitados (disabled) hasta que el usuario realice una acción. -->
+          <div class="history-actions" role="group" aria-label="Historial de acciones">
+            <button id="undo-btn" type="button" class="secondary" disabled title="Deshacer (Ctrl+Z)">
+              Deshacer (Ctrl+Z)
+            </button>
+            <button id="redo-btn" type="button" class="secondary" disabled title="Rehacer (Ctrl+Y)">
+              Rehacer (Ctrl+Y)
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de estado en vivo (aria-live="polite") que muestra el tamaño actual de ambas pilas -->
+        <p id="history-status" class="muted status-bar" aria-live="polite"></p>
+
+        <!-- Lista dinámica donde TypeScript inserta cada <li> usando createElement y textContent (evita XSS) -->
         <ul id="task-list" class="task-list"></ul>
         <p id="empty-state" class="muted" hidden>Todavía no hay tareas.</p>
       </section>
     </main>
 
     <footer class="site-footer">
-      <p>Lenguaje de Programación · 2026</p>
+      <p>AutoSelect VE · Lenguaje de Programación · 2026</p>
     </footer>
 
+    <!-- Punto de entrada del frontend compilado por Vite -->
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
