@@ -2,6 +2,7 @@
 // Vitest ejecuta cada bloque describe() e it() para verificar que las estructuras
 // cumplan su contrato y complejidad sin depender de bases de datos ni de red.
 import { describe, expect, it } from 'vitest';
+import { HashTable } from '../../src/shared/structures/hash-table.ts';
 import { DoublyLinkedList } from '../../src/shared/structures/linked-list.ts';
 import { Queue } from '../../src/shared/structures/queue.ts';
 
@@ -124,11 +125,105 @@ describe('Queue (H3.3)', () => {
 });
 
 // ============================================================================
-// Historia H3.4 · Pendiente para la siguiente historia (Tabla Hash con rehash)
+// Historia H3.4 · Pruebas de Tabla Hash con encadenamiento y rehash (HashTable<V>)
 // ============================================================================
 describe('HashTable (H3.4)', () => {
-  it.todo('set y get guardan y recuperan por clave');
-  it.todo('resuelve colisiones sin perder datos');
-  it.todo('crece (rehash) al superar el factor de carga');
-  it.todo('busca en tiempo constante promedio con 10.000 claves');
+  it('set y get guardan y recuperan por clave', () => {
+    const table = new HashTable<{ modelo: string; precio: number }>();
+
+    // Estado inicial vacío
+    expect(table.size).toBe(0);
+    expect(table.has('ABC-123')).toBe(false);
+    expect(table.get('ABC-123')).toBeUndefined();
+
+    // Insertamos dos vehículos indexados por placa
+    table.set('ABC-123', { modelo: 'Toyota Corolla 2018', precio: 11500 });
+    table.set('XYZ-789', { modelo: 'Honda Civic 2019', precio: 13200 });
+
+    expect(table.size).toBe(2);
+    expect(table.has('ABC-123')).toBe(true);
+    expect(table.get('ABC-123')).toEqual({ modelo: 'Toyota Corolla 2018', precio: 11500 });
+    expect(table.get('XYZ-789')).toEqual({ modelo: 'Honda Civic 2019', precio: 13200 });
+
+    // Actualizar una clave existente sobrescribe el valor sin duplicar size
+    table.set('ABC-123', { modelo: 'Toyota Corolla 2018', precio: 10900 });
+    expect(table.size).toBe(2);
+    expect(table.get('ABC-123')?.precio).toBe(10900);
+
+    // Eliminar una clave reduce size y deja de encontrarla
+    expect(table.delete('ABC-123')).toBe(true);
+    expect(table.delete('ABC-123')).toBe(false);
+    expect(table.size).toBe(1);
+    expect(table.has('ABC-123')).toBe(false);
+  });
+
+  it('resuelve colisiones sin perder datos', () => {
+    // Forzamos una capacidad pequeña (8 cubetas) e insertamos 6 claves (factor 6/8 = 0.75, sin rehash)
+    // Por principio del palomar, múltiples claves comparten cubeta pero ninguna se pierde
+    const table = new HashTable<string>(8);
+    const entries: Array<[string, string]> = [
+      ['PLACA-01', 'Ford Fiesta'],
+      ['PLACA-02', 'Chevrolet Aveo'],
+      ['PLACA-03', 'Renault Logan'],
+      ['PLACA-04', 'Hyundai Accent'],
+      ['PLACA-05', 'Kia Rio'],
+      ['PLACA-06', 'Nissan Sentra'],
+    ];
+
+    for (const [key, value] of entries) {
+      table.set(key, value);
+    }
+
+    expect(table.size).toBe(6);
+    for (const [key, value] of entries) {
+      expect(table.get(key)).toBe(value);
+    }
+
+    // Borrar un elemento en medio de una cubeta colisionada mantiene intactos los vecinos
+    expect(table.delete('PLACA-03')).toBe(true);
+    expect(table.get('PLACA-03')).toBeUndefined();
+    expect(table.get('PLACA-01')).toBe('Ford Fiesta');
+    expect(table.get('PLACA-06')).toBe('Nissan Sentra');
+  });
+
+  it('crece (rehash) al superar el factor de carga', () => {
+    // Capacidad inicial 8 -> el umbral 0.75 es 6 elementos. Al insertar el 7.º debe duplicar a 16
+    const table = new HashTable<number>(8);
+    expect(table.capacity).toBe(8);
+
+    for (let i = 1; i <= 6; i++) {
+      table.set(`VIN-${i}`, i * 100);
+    }
+    expect(table.capacity).toBe(8);
+
+    // El 7.º elemento (7 / 8 = 0.875 > 0.75) dispara #rehash()
+    table.set('VIN-7', 700);
+    expect(table.capacity).toBe(16);
+    expect(table.size).toBe(7);
+
+    // Todas las claves reubicadas siguen accesibles tras cambiar el módulo de cubetas
+    for (let i = 1; i <= 7; i++) {
+      expect(table.get(`VIN-${i}`)).toBe(i * 100);
+    }
+  });
+
+  it('busca en tiempo constante promedio con 10.000 claves', () => {
+    const table = new HashTable<number>();
+    const total = 10_000;
+
+    for (let i = 0; i < total; i++) {
+      table.set(`AUTO-${i}`, i);
+    }
+    expect(table.size).toBe(total);
+
+    // Medimos 10.000 búsquedas consecutivas por clave
+    const start = performance.now();
+    for (let i = 0; i < total; i++) {
+      expect(table.get(`AUTO-${i}`)).toBe(i);
+    }
+    const elapsedMs = performance.now() - start;
+
+    // Gracias al rehash, 10.000 búsquedas toman unos pocos milisegundos
+    expect(elapsedMs).toBeLessThan(250);
+  });
 });
