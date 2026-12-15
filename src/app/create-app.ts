@@ -6,6 +6,7 @@ import express, { type ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
 import type { Pool } from '../shared/db.ts';
 import { logger } from '../shared/logger.ts';
+import type { OperationLog } from '../shared/operation-log.ts';
 import { createTaskRepository } from '../tasks/task.repository.ts';
 import { createTaskRouter } from '../tasks/task.routes.ts';
 import { createVehicleRepository } from '../vehicles/vehicle.repository.ts';
@@ -13,6 +14,9 @@ import { createVehicleRouter } from '../vehicles/vehicle.routes.ts';
 
 /** Ruta donde Vite genera los archivos estáticos del frontend en producción (npm run build). */
 const webDist = path.resolve(import.meta.dirname, '../../dist/web');
+
+/** Métodos HTTP que modifican estado y deben quedar auditados en el log de operaciones (H5.2). */
+const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** Middleware global que captura errores de validación, integridad SQL y fallos inesperados. */
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
@@ -31,7 +35,13 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
 };
 
 /** Crea y configura la instancia principal de Express con todas sus rutas API. */
-export function createApp({ pool }: { pool: Pool }) {
+export function createApp({
+  pool,
+  operationLog,
+}: {
+  pool: Pool;
+  operationLog?: OperationLog;
+}) {
   const app = express();
 
   // Seguridad básica: oculta la cabecera X-Powered-By y limita el tamaño del JSON entrante.
@@ -43,6 +53,33 @@ export function createApp({ pool }: { pool: Pool }) {
     logger.debug(`${req.method} ${req.url}`);
     next();
   });
+
+  // Auditoría append-only (H5.2): si hay un OperationLog activo, guarda una línea JSON
+  // cada vez que termina una operación de escritura exitosa (2xx) sobre /api/<entidad>.
+  if (operationLog) {
+    app.use('/api', (req, res, next) => {
+      if (!WRITE_METHODS.has(req.method)) {
+        next();
+        return;
+      }
+
+      res.on('finish', () => {
+        if (res.statusCode < 200 || res.statusCode >= 300) return;
+
+        // Extrae entidad e id opcional desde req.path (ej. "/tasks/5" -> entity="tasks", id=5)
+        const segments = req.path.split('/').filter(Boolean);
+        const entity = segments[0] ?? 'unknown';
+        const rawId = segments[1] !== undefined ? Number(segments[1]) : undefined;
+        const id = rawId !== undefined && Number.isInteger(rawId) ? rawId : undefined;
+
+        void operationLog
+          .write(id !== undefined ? { action: req.method, entity, id } : { action: req.method, entity })
+          .catch((err: unknown) => logger.error('Error al escribir en operationLog', err));
+      });
+
+      next();
+    });
+  }
 
   // Endpoint de verificación de salud del servidor y conexión a PostgreSQL.
   app.get('/api/health', async (_req, res) => {
