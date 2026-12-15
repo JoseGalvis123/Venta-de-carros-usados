@@ -1,13 +1,16 @@
-﻿// Rutas HTTP de la entidad "vehicles" (H5.1).
+﻿// Rutas HTTP de la entidad "vehicles" (H5.1 + H5.3 CSV).
 // Cada endpoint valida la entrada con Zod, delega el SQL al repositorio
 // y responde con el código de estado HTTP correspondiente:
-//   GET    /api/vehicles       200 lista de vehículos
-//   GET    /api/vehicles/:id   200 detalle de un vehículo · 404 si no existe
-//   POST   /api/vehicles       201 vehículo creado · 400 si los datos fallan
-//   PUT    /api/vehicles/:id   200 vehículo actualizado · 400 · 404
-//   DELETE /api/vehicles/:id   204 eliminado sin contenido · 404
-import { Router } from 'express';
+//   GET    /api/vehicles             200 lista de vehículos
+//   GET    /api/vehicles/export/csv  200 descarga inventario en CSV (H5.3)
+//   POST   /api/vehicles/import/csv  201 importa lote desde CSV · 400 si hay filas inválidas (H5.3)
+//   GET    /api/vehicles/:id         200 detalle de un vehículo · 404 si no existe
+//   POST   /api/vehicles             201 vehículo creado · 400 si los datos fallan
+//   PUT    /api/vehicles/:id         200 vehículo actualizado · 400 · 404
+//   DELETE /api/vehicles/:id         204 eliminado sin contenido · 404
+import express, { Router } from 'express';
 import { z } from 'zod';
+import { parseVehiclesCsv, vehiclesToCsv } from './vehicle.csv.ts';
 import { VehicleInput } from './vehicle.model.ts';
 import type { VehicleRepository } from './vehicle.repository.ts';
 
@@ -22,6 +25,37 @@ export function createVehicleRouter(vehicles: VehicleRepository): Router {
   router.get('/', async (_req, res) => {
     res.json(await vehicles.list());
   });
+
+  // Historia H5.3 · Exporta todo el inventario de vehículos en formato CSV descargable.
+  router.get('/export/csv', async (_req, res) => {
+    const list = await vehicles.list();
+    const csv = vehiclesToCsv(list);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="vehiculos.csv"');
+    res.status(200).send(csv);
+  });
+
+  // Historia H5.3 · Importa múltiples vehículos desde un cuerpo text/csv o text/plain.
+  router.post(
+    '/import/csv',
+    express.text({ type: ['text/csv', 'text/plain'], limit: '1mb' }),
+    async (req, res) => {
+      const rawCsv = typeof req.body === 'string' ? req.body : '';
+      const parsed = parseVehiclesCsv(rawCsv);
+
+      if (!parsed.ok) {
+        res.status(400).json({ error: 'CSV inválido', details: parsed.errors });
+        return;
+      }
+
+      const created = [];
+      for (const item of parsed.items) {
+        created.push(await vehicles.create(item));
+      }
+
+      res.status(201).json({ imported: created.length, vehicles: created });
+    },
+  );
 
   // Busca un vehículo específico por su ID numérico; devuelve 404 si no existe.
   router.get('/:id', async (req, res) => {
