@@ -54,7 +54,7 @@
         <p id="empty-state" class="muted" hidden>Todavía no hay tareas.</p>
       </section>
 
-      <!-- Sección 3: Catálogo de Vehículos con ordenamiento por 3 criterios (Historia H4.1) -->
+      <!-- Sección 3: Catálogo de Vehículos con ordenamiento (H4.1) y búsqueda en vivo (H4.2) -->
       <section aria-labelledby="vehicles-title">
         <div class="section-header">
           <h2 id="vehicles-title">Inventario de Vehículos <span id="vehicle-count" class="count"></span></h2>
@@ -68,7 +68,7 @@
               <option value="mileage-asc">Kilometraje (menor desgaste)</option>
             </select>
 
-            <!-- Selector del algoritmo escrito en src/shared/algorithms/sort.ts -->
+            <!-- Selector del algoritmo escrito a mano en src/shared/algorithms/sort.ts -->
             <select id="vehicle-sort-algorithm" aria-label="Algoritmo de ordenamiento">
               <option value="mergeSort">Mergesort · O(n log n) estable</option>
               <option value="quickSort">Quicksort · O(n log n) promedio</option>
@@ -76,6 +76,28 @@
           </div>
         </div>
 
+        <!-- Controles de búsqueda en tiempo real y búsqueda binaria exacta (Historia H4.2) -->
+        <div class="row" style="margin-bottom: 0.75rem; gap: 0.5rem; flex-wrap: wrap;">
+          <input
+            id="vehicle-search"
+            type="search"
+            placeholder="Buscar mientras escribes (marca, modelo, ciudad, año)..."
+            aria-label="Buscar vehículos por texto"
+            autocomplete="off"
+          />
+          <input
+            id="vehicle-binary-price"
+            type="number"
+            min="1"
+            step="any"
+            placeholder="Precio exacto USD (búsqueda binaria)..."
+            aria-label="Buscar precio exacto con búsqueda binaria"
+          />
+        </div>
+
+        <!-- Barra de estado que muestra cantidad de coincidencias y milisegundos de ejecución -->
+        <p id="vehicle-search-status" class="muted status-bar" aria-live="polite"></p>
+        <!-- IMPORTANTE: Usa aria-live="polite" (NO role="alert") para no romper las pruebas E2E de Playwright -->
         <p id="vehicle-error" class="error" aria-live="polite"></p>
         <ul id="vehicle-list" class="task-list"></ul>
       </section>
