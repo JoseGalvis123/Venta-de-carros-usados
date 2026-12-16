@@ -57,6 +57,11 @@ export function createVehicleRouter(vehicles: VehicleRepository): Router {
     },
   );
 
+  // Historia H10.4 · Reporte agregado por vendedor/concesionario (INNER JOIN users + vehicles con GROUP BY).
+  router.get('/reports/sellers', async (_req, res) => {
+    res.json(await vehicles.getSellerInventoryReport());
+  });
+
   // Busca un vehículo específico por su ID numérico; devuelve 404 si no existe.
   router.get('/:id', async (req, res) => {
     const vehicle = await vehicles.findById(IdParam.parse(req.params.id));

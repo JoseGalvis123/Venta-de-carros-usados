@@ -101,6 +101,38 @@
         <p id="vehicle-error" class="error" aria-live="polite"></p>
         <ul id="vehicle-list" class="task-list"></ul>
       </section>
+      <!-- Sección 4: Reporte SQL relacional con INNER JOIN y GROUP BY (Historia H10.4) -->
+    <!-- aria-labelledby vincula esta tarjeta con su título <h2> para lectores de pantalla -->
+    <section aria-labelledby="seller-report-title">
+      <div class="section-header">
+        <h2 id="seller-report-title">Reporte por Vendedor / Concesionario (JOIN + GROUP BY)</h2>
+        <!-- Botón que permite refrescar manualmente la consulta SQL sin recargar toda la página -->
+        <button id="refresh-seller-report" type="button" class="secondary">Actualizar reporte</button>
+      </div>
+
+      <!-- Barra de estado informativa: usa aria-live="polite" en lugar de role="alert"
+           para anunciar cuántos vendedores se cargaron sin interferir con las pruebas E2E -->
+      <p id="seller-report-status" class="muted status-bar" aria-live="polite"></p>
+
+      <!-- Contenedor con desplazamiento horizontal para que la tabla no desborde en pantallas pequeñas -->
+      <div style="overflow-x: auto;">
+        <table id="seller-report-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+          <thead>
+            <tr>
+              <th>Vendedor / Concesionario</th>
+              <th>Rol</th>
+              <th>Ciudad</th>
+              <th>Total</th>
+              <th>Disponibles</th>
+              <th>Precio Promedio</th>
+              <th>Valor Inventario</th>
+            </tr>
+          </thead>
+          <!-- Cuerpo vacío que vehicle.view.ts llena dinámicamente creando filas <tr> seguras con textContent -->
+          <tbody id="seller-report-body"></tbody>
+        </table>
+      </div>
+    </section>
     </main>
 
     <footer class="site-footer">

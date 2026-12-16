@@ -48,3 +48,15 @@ export type Vehicle = {
   status: VehicleStatus;
   createdAt: string;
 };
+
+/** Fila del reporte por vendedor/concesionario (H10.4 · JOIN + GROUP BY). */
+export type SellerInventoryReport = {
+  sellerId: number;
+  sellerName: string;
+  sellerRole: 'comprador' | 'vendedor' | 'concesionario';
+  sellerCity: string;
+  totalVehicles: number;
+  availableVehicles: number;
+  averagePriceUsd: number;
+  totalInventoryValueUsd: number;
+};
