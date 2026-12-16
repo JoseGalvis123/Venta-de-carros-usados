@@ -24,6 +24,7 @@
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm test",
     "bench": "node src/shared/algorithms/benchmark.ts",
+    "bench:storage": "node --env-file-if-exists=.env scripts/benchmark-flatfile-vs-postgres.ts",
     "backlog": "node scripts/crear-backlog.mjs"
   },
   "dependencies": {
