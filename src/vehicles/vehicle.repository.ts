@@ -1,5 +1,6 @@
 ﻿import type { Pool } from '../shared/db.ts';
 import type {
+  SellerInventoryReport,
   Vehicle,
   VehicleFuelType,
   VehicleInput,
@@ -23,6 +24,17 @@ type VehicleRow = {
   image_url: string;
   status: VehicleStatus;
   created_at: Date;
+};
+
+type SellerReportRow = {
+  seller_id: number;
+  seller_name: string;
+  seller_role: 'comprador' | 'vendedor' | 'concesionario';
+  seller_city: string;
+  total_vehicles: string;
+  available_vehicles: string;
+  average_price_usd: string;
+  total_inventory_value_usd: string;
 };
 
 const COLUMNS = `
@@ -137,6 +149,39 @@ export function createVehicleRepository(pool: Pool) {
     async remove(id: number): Promise<boolean> {
       const result = await pool.query('DELETE FROM vehicles WHERE id = $1', [id]);
       return (result.rowCount ?? 0) > 0;
+    },
+
+    async getSellerInventoryReport(): Promise<SellerInventoryReport[]> {
+      // Historia H10.4 · Consulta analítica con INNER JOIN + agregación GROUP BY:
+      //  - INNER JOIN relaciona cada vehículo (vehicles.seller_id) con su propietario (users.id).
+      //  - GROUP BY agrupa todas las filas por vendedor para calcular métricas consolidadas:
+      //    COUNT(*) total, COUNT(*) FILTER (...) disponibles, AVG(price_usd) y SUM(price_usd).
+      const { rows } = await pool.query<SellerReportRow>(
+        `SELECT
+           u.id AS seller_id,
+           u.full_name AS seller_name,
+           u.role AS seller_role,
+           u.city AS seller_city,
+           COUNT(v.id)::text AS total_vehicles,
+           COUNT(v.id) FILTER (WHERE v.status = 'disponible')::text AS available_vehicles,
+           COALESCE(ROUND(AVG(v.price_usd), 2), 0)::text AS average_price_usd,
+           COALESCE(SUM(v.price_usd), 0)::text AS total_inventory_value_usd
+         FROM users u
+         INNER JOIN vehicles v ON v.seller_id = u.id
+         GROUP BY u.id, u.full_name, u.role, u.city
+         ORDER BY total_inventory_value_usd DESC, u.full_name ASC`,
+      );
+
+      return rows.map((row) => ({
+        sellerId: row.seller_id,
+        sellerName: row.seller_name,
+        sellerRole: row.seller_role,
+        sellerCity: row.seller_city,
+        totalVehicles: Number(row.total_vehicles),
+        availableVehicles: Number(row.available_vehicles),
+        averagePriceUsd: Number(row.average_price_usd),
+        totalInventoryValueUsd: Number(row.total_inventory_value_usd),
+      }));
     },
   };
 }

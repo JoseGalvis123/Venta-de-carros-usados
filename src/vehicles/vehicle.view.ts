@@ -182,4 +182,63 @@ export function startVehicleView(): void {
         errorEl.textContent = 'No se pudo cargar el inventario de vehículos desde la API.';
       }
     });
+
+    // Historia H10.4 · Carga y renderiza en el DOM el reporte SQL relacional (INNER JOIN + GROUP BY).
+  // 1. Referenciamos los elementos HTML creados en index.html para la tabla, su barra de estado y el botón.
+  const reportBody = document.getElementById('seller-report-body');
+  const reportStatus = document.getElementById('seller-report-status');
+  const refreshReportBtn = document.getElementById('refresh-seller-report');
+
+  // 2. Función que consulta GET /api/vehicles/reports/sellers y construye las filas <tr> en pantalla.
+  const loadSellerReport = () => {
+    // Si la tabla no existe en el DOM (por ejemplo, en un entorno de prueba parcial), salimos sin error.
+    if (!reportBody) return;
+
+    void vehicleApi
+      .getSellerReport()
+      .then((rows) => {
+        // Limpiamos filas anteriores antes de pintar los datos actualizados desde PostgreSQL.
+        reportBody.replaceChildren();
+
+        // Actualizamos la barra de estado indicando cuántos vendedores devolvió la consulta GROUP BY.
+        if (reportStatus) {
+          reportStatus.textContent = `Consulta SQL (INNER JOIN users + vehicles · GROUP BY): ${rows.length} vendedores con inventario activo.`;
+        }
+
+        // Por cada vendedor agrupado, creamos una fila <tr> y 7 celdas <td> con sus métricas.
+        for (const row of rows) {
+          const tr = document.createElement('tr');
+          const cells = [
+            row.sellerName,
+            row.sellerRole,
+            row.sellerCity,
+            String(row.totalVehicles),
+            String(row.availableVehicles),
+            // Formateamos los montos monetarios en dólares con 2 decimales (ej. $18,500.00).
+            `$${row.averagePriceUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+            `$${row.totalInventoryValueUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+          ];
+
+          for (const text of cells) {
+            const td = document.createElement('td');
+            // Usamos textContent (nunca innerHTML) para prevenir inyección XSS con nombres de vendedores.
+            td.textContent = text;
+            td.style.padding = '0.45rem 0.5rem';
+            tr.appendChild(td);
+          }
+
+          reportBody.appendChild(tr);
+        }
+      })
+      .catch(() => {
+        // Si el backend o PostgreSQL no responden, informamos en la barra de estado sin romper la página.
+        if (reportStatus) {
+          reportStatus.textContent = 'No se pudo cargar el reporte agregado de vendedores.';
+        }
+      });
+  };
+
+  // 3. Conectamos el botón "Actualizar reporte" y ejecutamos la primera carga al abrir la aplicación.
+  refreshReportBtn?.addEventListener('click', loadSellerReport);
+  loadSellerReport();
 }

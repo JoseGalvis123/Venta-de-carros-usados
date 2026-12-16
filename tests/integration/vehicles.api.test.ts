@@ -105,4 +105,74 @@ describe('API /api/vehicles', () => {
     expect(res.body.brand).toBe(malicious);
     expect((await request(app).get('/api/vehicles')).body).toHaveLength(1);
   });
+
+  // Historia H10.4 · Prueba de integración contra PostgreSQL real (base app_test).
+  // Verifica que el endpoint GET /api/vehicles/reports/sellers ejecute el INNER JOIN
+  // entre users y vehicles, agrupe por vendedor (GROUP BY) y calcule las métricas agregadas.
+  it('devuelve el reporte agregado por vendedor con INNER JOIN y GROUP BY en GET /api/vehicles/reports/sellers', async () => {
+    // Paso 1: Creamos un segundo usuario (id = 2, rol "concesionario") en la tabla users.
+    // El hook beforeEach ya dejó creado el usuario id = 1 ("Vendedor Prueba").
+    // Tener 2 usuarios distintos permite verificar que GROUP BY separa las métricas por vendedor.
+    await pool.query(
+      `INSERT INTO users (full_name, email, password_hash, phone, role, city)
+       VALUES ('Concesionario Valencia', 'concesionario@autoselect.ve', 'hash_seguro_456', '+58-414-0000002', 'concesionario', 'Valencia')`,
+    );
+
+    // Paso 2: Insertamos 2 vehículos asociados al Vendedor 1 (sellerId = 1) mediante la API REST:
+    // - Vehículo A: $15.000 USD, estado 'disponible' (cuenta en totalVehicles y en availableVehicles).
+    // - Vehículo B: $25.000 USD, estado 'vendido' (cuenta en totalVehicles, pero NO en availableVehicles).
+    // Resultado esperado para sellerId = 1: total = 2, disponibles = 1, promedio = $20.000, total valor = $40.000.
+    await request(app).post('/api/vehicles').send({
+      ...sampleVehicle,
+      sellerId: 1,
+      priceUsd: 15000,
+      status: 'disponible',
+    });
+    await request(app).post('/api/vehicles').send({
+      ...sampleVehicle,
+      sellerId: 1,
+      model: 'Hilux',
+      priceUsd: 25000,
+      status: 'vendido',
+    });
+
+    // Paso 3: Insertamos 1 vehículo de $50.000 USD ('disponible') para el Concesionario 2 (sellerId = 2).
+    // Como $50.000 > $40.000, la cláusula ORDER BY total_inventory_value_usd DESC debe ubicarlo de primero.
+    await request(app).post('/api/vehicles').send({
+      ...sampleVehicle,
+      sellerId: 2,
+      brand: 'Ford',
+      model: 'Explorer',
+      priceUsd: 50000,
+      status: 'disponible',
+    });
+
+    // Paso 4: Consultamos el reporte SQL y validamos HTTP 200 y las 2 filas agrupadas.
+    const report = await request(app).get('/api/vehicles/reports/sellers');
+    expect(report.status).toBe(200);
+    expect(report.body).toHaveLength(2);
+
+    // Verificación grupo 1 (mayor valor de inventario: Concesionario Valencia).
+    expect(report.body[0]).toMatchObject({
+      sellerId: 2,
+      sellerName: 'Concesionario Valencia',
+      sellerRole: 'concesionario',
+      sellerCity: 'Valencia',
+      totalVehicles: 1,
+      availableVehicles: 1,
+      averagePriceUsd: 50000,
+      totalInventoryValueUsd: 50000,
+    });
+    // Verificación grupo 2 (Vendedor Prueba: promedio exacto de (15.000 + 25.000) / 2 = 20.000).
+    expect(report.body[1]).toMatchObject({
+      sellerId: 1,
+      sellerName: 'Vendedor Prueba',
+      sellerRole: 'vendedor',
+      sellerCity: 'Caracas',
+      totalVehicles: 2,
+      availableVehicles: 1,
+      averagePriceUsd: 20000,
+      totalInventoryValueUsd: 40000,
+    });
+  });
 });
