@@ -11,7 +11,7 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { parseVehiclesCsv, vehiclesToCsv } from './vehicle.csv.ts';
-import { VehicleInput } from './vehicle.model.ts';
+import { VehicleInput, VehicleReservationInput } from './vehicle.model.ts';
 import type { VehicleRepository } from './vehicle.repository.ts';
 
 /** Valida que el parámetro :id de la URL sea un número entero positivo. */
@@ -94,5 +94,30 @@ export function createVehicleRouter(vehicles: VehicleRepository): Router {
     res.status(removed ? 204 : 404).end();
   });
 
+  // Elimina el vehículo por ID; devuelve 204 si se borró o 404 si no existía.
+  router.delete('/:id', async (req, res) => {
+    const removed = await vehicles.remove(IdParam.parse(req.params.id));
+    res.status(removed ? 204 : 404).end();
+  });
+
+  // Historia H10.6 · Reserva un vehículo y agenda cita en una transacción multi-tabla.
+  router.post('/:id/reserve', async (req, res) => {
+    const vehicleId = IdParam.parse(req.params.id);
+    const input = VehicleReservationInput.parse(req.body);
+    const result = await vehicles.reserveVehicle(vehicleId, input);
+
+    if (!result.ok) {
+      if (result.code === 'NOT_FOUND') {
+        res.status(404).json({ error: 'Vehículo no encontrado' });
+        return;
+      }
+      res.status(409).json({ error: 'El vehículo no está disponible para reserva' });
+      return;
+    }
+
+    res.status(201).json(result.data);
+  });
+
   return router;
 }
+

@@ -175,4 +175,83 @@ describe('API /api/vehicles', () => {
       totalInventoryValueUsd: 40000,
     });
   });
+  // Historia H10.6 · Transacción multi-tabla (COMMIT):
+  // Reserva un vehículo disponible y comprueba que se actualizan/crean filas en
+  // vehicles (status='reservado'), appointments y vehicle_specs dentro de la misma transacción.
+  it('POST /api/vehicles/:id/reserve confirma la transacción en vehicles, appointments y vehicle_specs (H10.6)', async () => {
+    // 1. Creamos un segundo usuario (id = 2) que actuará como comprador.
+    const buyer = await pool.query<{ id: number }>(
+      `INSERT INTO users (full_name, email, password_hash, phone, role, city)
+       VALUES ('Comprador Caracas', 'comprador@autoselect.ve', 'hash_seguro_123', '+58-414-2222222', 'comprador', 'Caracas')
+       RETURNING id`,
+    );
+    const buyerId = buyer.rows[0]!.id;
+
+    // 2. Publicamos un vehículo disponible (sellerId = 1).
+    const created = await request(app).post('/api/vehicles').send(sampleVehicle);
+    expect(created.status).toBe(201);
+    const vehicleId = created.body.id as number;
+
+    // 3. Ejecutamos la reserva transaccional sobre las 3 tablas.
+    const reservation = await request(app)
+      .post(`/api/vehicles/${vehicleId}/reserve`)
+      .send({
+        buyerId,
+        scheduledAt: '2026-12-20T15:00:00.000Z',
+        location: 'Concesionario AutoSelect Las Mercedes, Caracas',
+        notes: 'Revisión mecánica y verificación de título 2-1',
+      });
+
+    expect(reservation.status).toBe(201);
+    expect(reservation.body.vehicle.status).toBe('reservado');
+    expect(reservation.body.appointmentId).toBeGreaterThan(0);
+
+    // 4. Verificamos directamente en PostgreSQL que las 3 tablas quedaron persistidas (COMMIT).
+    const vehicleRow = await pool.query<{ status: string }>(
+      'SELECT status FROM vehicles WHERE id = $1',
+      [vehicleId],
+    );
+    expect(vehicleRow.rows[0]?.status).toBe('reservado');
+
+    const appointmentRow = await pool.query<{ buyer_id: number; status: string }>(
+      'SELECT buyer_id, status FROM appointments WHERE vehicle_id = $1',
+      [vehicleId],
+    );
+    expect(appointmentRow.rows).toHaveLength(1);
+    expect(appointmentRow.rows[0]).toMatchObject({ buyer_id: buyerId, status: 'confirmada' });
+
+    const specRow = await pool.query<{ category: string; spec_value: string }>(
+      'SELECT category, spec_value FROM vehicle_specs WHERE vehicle_id = $1 AND category = $2',
+      [vehicleId, 'estado_reserva'],
+    );
+    expect(specRow.rows).toHaveLength(1);
+    expect(specRow.rows[0]?.spec_value).toContain(`comprador #${buyerId}`);
+  });
+
+  // Historia H10.6 · Reversión de transacción (ROLLBACK):
+  // Si el INSERT en appointments falla por llave foránea (buyerId inexistente),
+  // el UPDATE previo en vehicles se revierte y el vehículo sigue 'disponible'.
+  it('POST /api/vehicles/:id/reserve ejecuta ROLLBACK y mantiene el vehículo disponible si falla appointments (H10.6)', async () => {
+    const created = await request(app).post('/api/vehicles').send(sampleVehicle);
+    expect(created.status).toBe(201);
+    const vehicleId = created.body.id as number;
+
+    // Intentamos reservar con un buyerId = 999999 que no existe en users (viola FK 23503 en appointments).
+    const failed = await request(app)
+      .post(`/api/vehicles/${vehicleId}/reserve`)
+      .send({
+        buyerId: 999999,
+        scheduledAt: '2026-12-20T15:00:00.000Z',
+        location: 'Centro Comercial Sambil, Caracas',
+      });
+
+    expect(failed.status).toBe(400);
+
+    // Comprobamos que el UPDATE sobre vehicles fue revertido por ROLLBACK: sigue 'disponible'.
+    const vehicleRow = await pool.query<{ status: string }>(
+      'SELECT status FROM vehicles WHERE id = $1',
+      [vehicleId],
+    );
+    expect(vehicleRow.rows[0]?.status).toBe('disponible');
+  });
 });
