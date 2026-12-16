@@ -4,6 +4,8 @@ import type {
   Vehicle,
   VehicleFuelType,
   VehicleInput,
+  VehicleReservationInput,
+  VehicleReservationResult,
   VehicleStatus,
   VehicleTransmission,
 } from './vehicle.model.ts';
@@ -182,6 +184,81 @@ export function createVehicleRepository(pool: Pool) {
         averagePriceUsd: Number(row.average_price_usd),
         totalInventoryValueUsd: Number(row.total_inventory_value_usd),
       }));
+    },
+// Historia H10.6 · Transacción atómica multi-tabla (vehicles + appointments + vehicle_specs):
+    async reserveVehicle(
+      vehicleId: number,
+      input: VehicleReservationInput,
+    ): Promise<
+      | { ok: true; data: VehicleReservationResult }
+      | { ok: false; code: 'NOT_FOUND' | 'NOT_AVAILABLE' }
+    > {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+
+        // Paso 1 (Tabla vehicles): bloqueamos la fila con FOR UPDATE para evitar reservas concurrentes.
+        const locked = await client.query<{ status: VehicleStatus }>(
+          'SELECT status FROM vehicles WHERE id = $1 FOR UPDATE',
+          [vehicleId],
+        );
+        const current = locked.rows[0];
+        if (!current) {
+          await client.query('ROLLBACK');
+          return { ok: false, code: 'NOT_FOUND' };
+        }
+        if (current.status !== 'disponible') {
+          await client.query('ROLLBACK');
+          return { ok: false, code: 'NOT_AVAILABLE' };
+        }
+
+        const updatedVehicle = await client.query<VehicleRow>(
+          `UPDATE vehicles
+           SET status = 'reservado'
+           WHERE id = $1
+           RETURNING ${COLUMNS}`,
+          [vehicleId],
+        );
+
+        // Paso 2 (Tabla appointments): agenda la inspección vinculada al comprador y al vehículo.
+        const appointment = await client.query<{ id: number; scheduled_at: Date }>(
+          `INSERT INTO appointments (vehicle_id, buyer_id, scheduled_at, location, status, notes)
+           VALUES ($1, $2, $3, $4, 'confirmada', $5)
+           RETURNING id, scheduled_at`,
+          [vehicleId, input.buyerId, input.scheduledAt, input.location, input.notes],
+        );
+
+        // Paso 3 (Tabla vehicle_specs): guarda la trazabilidad de la reserva en las fichas técnicas.
+        const specCategory = 'estado_reserva';
+        const specValue = `Reservado para comprador #${input.buyerId} (cita #${appointment.rows[0]!.id})`;
+        await client.query(
+          `INSERT INTO vehicle_specs (vehicle_id, category, spec_value)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (vehicle_id, category)
+           DO UPDATE SET spec_value = EXCLUDED.spec_value`,
+          [vehicleId, specCategory, specValue],
+        );
+
+        await client.query('COMMIT');
+
+        return {
+          ok: true,
+          data: {
+            vehicle: toVehicle(updatedVehicle.rows[0]!),
+            appointmentId: appointment.rows[0]!.id,
+            buyerId: input.buyerId,
+            scheduledAt: appointment.rows[0]!.scheduled_at.toISOString(),
+            location: input.location,
+            specCategory,
+            specValue,
+          },
+        };
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
     },
   };
 }

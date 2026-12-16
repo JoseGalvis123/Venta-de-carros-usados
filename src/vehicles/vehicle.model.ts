@@ -60,3 +60,24 @@ export type SellerInventoryReport = {
   averagePriceUsd: number;
   totalInventoryValueUsd: number;
 };
+
+/** Esquema Zod para reservar un vehículo y agendar su cita en una transacción (H10.6). */
+export const VehicleReservationInput = z.object({
+  buyerId: z.number().int().positive(),
+  scheduledAt: z.string().datetime({ message: 'Debe ser una fecha ISO 8601 válida' }),
+  location: z.string().trim().min(3).max(160),
+  notes: z.string().trim().max(500).default(''),
+});
+
+export type VehicleReservationInput = z.infer<typeof VehicleReservationInput>;
+
+/** Resultado consolidado de la transacción multi-tabla (vehicles + appointments + vehicle_specs). */
+export type VehicleReservationResult = {
+  vehicle: Vehicle;
+  appointmentId: number;
+  buyerId: number;
+  scheduledAt: string;
+  location: string;
+  specCategory: string;
+  specValue: string;
+};
