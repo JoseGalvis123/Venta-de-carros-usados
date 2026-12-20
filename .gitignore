@@ -19,3 +19,6 @@ data/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Archivos de registro (logs) generados localmente al ejecutar el servidor
+logs/

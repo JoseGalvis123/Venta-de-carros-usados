@@ -37,6 +37,7 @@ function shutdown(signal: NodeJS.Signals): void {
     await operationLog.close();
     await pool.end();
     logger.info('Cierre limpio: conexiones, descriptores y servidor cerrados.');
+    await logger.close();
     process.exit(error ? 1 : 0);
   });
 
