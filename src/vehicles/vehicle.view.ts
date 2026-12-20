@@ -321,6 +321,100 @@ export function startVehicleView(): void {
     // Registra el listener de teclado una sola vez al inicializar la vista.
     document.addEventListener('keydown', handleKeyDown);
 
+    // --- H6.3 · Periférico real: Geolocalización Web API (navigator.geolocation) ---
+
+    // Obtiene el botón de ubicación desde el DOM para enlazar su evento click.
+    const locateBtn = document.getElementById('vehicle-locate-btn') as HTMLButtonElement | null;
+    // Obtiene el span de estado donde se informará el resultado o error de ubicación.
+    const geoStatusEl = document.getElementById('vehicle-geo-status');
+
+    // Ciudades base en Venezuela para asociar las coordenadas GPS a una zona del inventario.
+    const referenceCities = [
+      { name: 'Caracas', lat: 10.4806, lon: -66.9036 },
+      { name: 'Valencia', lat: 10.1621, lon: -68.0077 },
+      { name: 'Maracaibo', lat: 10.6427, lon: -71.6125 },
+      { name: 'Barquisimeto', lat: 10.0647, lon: -69.357 },
+      { name: 'Mérida', lat: 8.5897, lon: -71.1561 },
+      { name: 'Lechería', lat: 10.1945, lon: -64.6922 },
+    ];
+
+    // Calcula la distancia en kilómetros entre dos puntos geográficos (fórmula de Haversine).
+    const distanceKm = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+      // Convierte grados sexagesimales a radianes para las funciones trigonométricas.
+      const toRad = (deg: number) => (deg * Math.PI) / 180;
+      // Radio medio aproximado de la Tierra en kilómetros.
+      const earthRadiusKm = 6371;
+      // Diferencias angulares de latitud y longitud.
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      // Componente intermedio de Haversine considerando la curvatura terrestre.
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      // Devuelve la distancia final en kilómetros.
+      return 2 * earthRadiusKm * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    // Escucha el clic del usuario para solicitar el periférico de ubicación del equipo/teléfono.
+    locateBtn?.addEventListener('click', () => {
+      // Guardia defensiva: verifica si el navegador expone la API de geolocalización.
+      if (!('geolocation' in navigator)) {
+        if (geoStatusEl) {
+          geoStatusEl.textContent = 'Geolocalización no disponible en este navegador.';
+        }
+        return;
+      }
+
+      // Avisa en pantalla mientras el sistema operativo o navegador pide permiso.
+      if (geoStatusEl) {
+        geoStatusEl.textContent = 'Solicitando permiso de ubicación...';
+      }
+
+      // Solicita una lectura actual de coordenadas (éxito, error y opciones de precisión).
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          // Extrae latitud y longitud devueltas por el sensor/proveedor de ubicación.
+          const { latitude, longitude } = position.coords;
+
+          // Guardia de tipos estricta (evita errores de noUncheckedIndexedAccess sin usar "!").
+          const firstCity = referenceCities[0];
+          if (!firstCity) return;
+
+          // Inicializa la comparación con la primera ciudad de referencia.
+          let nearest = firstCity;
+          let bestDist = distanceKm(latitude, longitude, nearest.lat, nearest.lon);
+
+          // Recorre el resto de ciudades para quedarse con la más cercana.
+          for (const city of referenceCities.slice(1)) {
+            const dist = distanceKm(latitude, longitude, city.lat, city.lon);
+            if (dist < bestDist) {
+              bestDist = dist;
+              nearest = city;
+            }
+          }
+
+          // Aplica el nombre de la ciudad cercana al buscador y re-renderiza la caché en memoria.
+          if (searchInput) {
+            searchInput.value = nearest.name;
+            renderList();
+          }
+
+          // Muestra coordenadas redondeadas, ciudad detectada y distancia estimada.
+          if (geoStatusEl) {
+            geoStatusEl.textContent = `Ubicación: ${latitude.toFixed(4)}, ${longitude.toFixed(4)} · Zona más cercana: ${nearest.name} (~${Math.round(bestDist)} km)`;
+          }
+        },
+        (err) => {
+          // Maneja rechazo de permiso, agotamiento de tiempo o contexto no seguro (sin HTTPS).
+          if (geoStatusEl) {
+            geoStatusEl.textContent = `No se pudo obtener ubicación (${err.message}). Puedes filtrar manualmente.`;
+          }
+        },
+        // Alta precisión, límite de espera de 10 s y caché de lectura de 60 s.
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      );
+    });
+
     // Interacción 3 (destino): configura el comportamiento de soltar tarjetas sobre #vehicle-drop-zone.
     if (dropZoneEl) {
       // Necesario en HTML5 Drag & Drop: preventDefault() habilita que el elemento acepte "drop".

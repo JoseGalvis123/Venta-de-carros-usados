@@ -99,6 +99,11 @@
         <p id="vehicle-search-status" class="muted status-bar" aria-live="polite"></p>
         <!-- IMPORTANTE: Usa aria-live="polite" (NO role="alert") para no romper las pruebas E2E de Playwright -->
         <p id="vehicle-error" class="error" aria-live="polite"></p>
+        <!-- H6.3 · Controles de geolocalización para filtrar vehículos por zona cercana -->
+        <!-- Botón que dispara navigator.geolocation.getCurrentPosition() al hacer clic -->
+        <button id="vehicle-locate-btn" type="button">Usar mi ubicación</button>
+        <!-- Span accesible que anuncia coordenadas, ciudad detectada o fallos de permiso -->
+        <span id="vehicle-geo-status" aria-live="polite"></span>
         <ul id="vehicle-list" class="task-list"></ul>
         
         <!-- Zona de destino para arrastrar y soltar vehículos hacia la comparación rápida (H6.2) -->
