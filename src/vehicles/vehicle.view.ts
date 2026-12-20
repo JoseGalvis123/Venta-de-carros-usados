@@ -107,7 +107,27 @@ export function startVehicleView(): void {
 
       const mainText = document.createElement('span');
       mainText.textContent = `${v.brand} ${v.model} (${v.year}) · $${v.priceUsd.toLocaleString('en-US')} · ${v.mileageKm.toLocaleString('es-VE')} km · ${v.city}`;
+      
+      // Habilita el arrastrado nativo HTML5 sobre el <li> de cada vehículo (interacción 3: origen).
+      li.draggable = true;
 
+      // Se ejecuta al iniciar el arrastre de la tarjeta desde el catálogo.
+      li.addEventListener('dragstart', (event) => {
+        // Guarda el ID del vehículo como texto plano para identificarlo al soltarlo.
+        event.dataTransfer?.setData('text/plain', String(v.id));
+        // Guarda el resumen legible (marca, modelo, año, precio) para mostrarlo en el comparador.
+        event.dataTransfer?.setData('application/x-vehicle-summary', renderVehicleSummary(v));
+        // Agrega una clase visual opcional mientras la tarjeta está siendo arrastrada.
+        li.classList.add('is-dragging');
+      });
+
+      // Se ejecuta al finalizar el arrastre (haya caído en la zona destino o se haya cancelado).
+      li.addEventListener('dragend', () => {
+        // Limpia la clase visual para devolver la tarjeta a su estado normal.
+        li.classList.remove('is-dragging');
+      });
+
+      // Inserta el texto principal dentro del elemento de lista <li>.
       li.appendChild(mainText);
       listEl.appendChild(li);
     }
@@ -241,4 +261,104 @@ export function startVehicleView(): void {
   // 3. Conectamos el botón "Actualizar reporte" y ejecutamos la primera carga al abrir la aplicación.
   refreshReportBtn?.addEventListener('click', loadSellerReport);
   loadSellerReport();
+  // Referencia opcional al contenedor donde el usuario soltará vehículos para comparar.
+    const dropZoneEl = document.getElementById('vehicle-drop-zone');
+    // Referencia opcional a la lista <ul> donde se acumulan los vehículos soltados.
+    const droppedListEl = document.getElementById('vehicle-dropped-list');
+    // Conjunto en memoria para evitar insertar el mismo ID dos veces en el comparador.
+    const droppedIds = new Set<string>();
+
+    // Manejador global de teclado para los atajos "/" (enfocar buscador) y "Escape" (limpiar).
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Identifica el elemento que actualmente tiene el foco o originó la tecla.
+      const target = event.target as HTMLElement | null;
+      // Comprueba si el usuario ya está escribiendo dentro de un control de formulario.
+      const isTyping =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        Boolean(target?.isContentEditable);
+
+      // Interacción 1: al pulsar "/" fuera de un campo editable, enfoca y selecciona #vehicle-search.
+      if (event.key === '/' && !isTyping && searchInput) {
+        // Evita que el carácter "/" se escriba dentro del input al recibir el foco.
+        event.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+        // Informa en la barra de estado que el atajo quedó activo.
+        if (statusEl) {
+          statusEl.textContent = 'Atajo (/): buscador enfocado. Escribe para filtrar o pulsa Esc para limpiar.';
+        }
+        return;
+      }
+
+      // Interacción 2: al pulsar "Escape", limpia los filtros activos y restaura el catálogo.
+      if (event.key === 'Escape') {
+        let cleared = false;
+        // Borra la búsqueda textual si tenía contenido.
+        if (searchInput && searchInput.value !== '') {
+          searchInput.value = '';
+          cleared = true;
+        }
+        // Borra el campo de búsqueda binaria por precio si tenía contenido.
+        if (binaryPriceInput && binaryPriceInput.value !== '') {
+          binaryPriceInput.value = '';
+          cleared = true;
+        }
+        // Saca el foco del buscador para devolver el control al teclado global.
+        if (searchInput && document.activeElement === searchInput) {
+          searchInput.blur();
+        }
+        // Re-renderiza la lista completa desde la caché en memoria.
+        renderList();
+        // Añade un aviso breve si efectivamente se limpió algún filtro.
+        if (cleared && statusEl) {
+          statusEl.textContent = `${statusEl.textContent ?? ''} · Filtros limpiados con Escape.`;
+        }
+      }
+    };
+
+    // Registra el listener de teclado una sola vez al inicializar la vista.
+    document.addEventListener('keydown', handleKeyDown);
+
+    // Interacción 3 (destino): configura el comportamiento de soltar tarjetas sobre #vehicle-drop-zone.
+    if (dropZoneEl) {
+      // Necesario en HTML5 Drag & Drop: preventDefault() habilita que el elemento acepte "drop".
+      dropZoneEl.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        // Resalta visualmente la caja mientras el cursor está encima.
+        dropZoneEl.classList.add('is-drag-over');
+      });
+
+      // Quita el resaltado visual si el usuario sale de la zona sin soltar.
+      dropZoneEl.addEventListener('dragleave', () => {
+        dropZoneEl.classList.remove('is-drag-over');
+      });
+
+      // Se dispara al soltar la tarjeta sobre la zona de comparación.
+      dropZoneEl.addEventListener('drop', (event) => {
+        event.preventDefault();
+        dropZoneEl.classList.remove('is-drag-over');
+
+        // Recupera el ID y el resumen guardados en dragstart.
+        const vehicleId = event.dataTransfer?.getData('text/plain') ?? '';
+        const summary = event.dataTransfer?.getData('application/x-vehicle-summary') ?? '';
+        // Si no llegó un ID válido, aborta sin alterar la lista.
+        if (!vehicleId) return;
+
+        // Agrega el vehículo a la lista destino solo si aún no estaba registrado.
+        if (droppedListEl && !droppedIds.has(vehicleId)) {
+          droppedIds.add(vehicleId);
+          const item = document.createElement('li');
+          // Usa textContent (no innerHTML) para mantener la protección XSS del resto de la vista.
+          item.textContent = summary || `Vehículo #${vehicleId}`;
+          droppedListEl.appendChild(item);
+        }
+
+        // Actualiza el mensaje de estado para confirmar la acción al usuario.
+        if (statusEl) {
+          statusEl.textContent = `Drag & Drop: vehículo ${summary || `#${vehicleId}`} agregado a la zona de comparación.`;
+        }
+      });
+    }
 }

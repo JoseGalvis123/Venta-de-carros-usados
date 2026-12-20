@@ -100,6 +100,14 @@
         <!-- IMPORTANTE: Usa aria-live="polite" (NO role="alert") para no romper las pruebas E2E de Playwright -->
         <p id="vehicle-error" class="error" aria-live="polite"></p>
         <ul id="vehicle-list" class="task-list"></ul>
+        
+        <!-- Zona de destino para arrastrar y soltar vehículos hacia la comparación rápida (H6.2) -->
+        <section id="vehicle-drop-zone" aria-label="Zona para soltar vehículos">
+        <!-- Título visible que orienta al usuario sobre la interacción de arrastre -->
+        <h3>Comparador rápido (arrastra un vehículo aquí)</h3>
+        <!-- Lista donde se irán agregando sin duplicados los vehículos soltados -->
+        <ul id="vehicle-dropped-list"></ul>
+      </section>
       </section>
       <!-- Sección 4: Reporte SQL relacional con INNER JOIN y GROUP BY (Historia H10.4) -->
     <!-- aria-labelledby vincula esta tarjeta con su título <h2> para lectores de pantalla -->
