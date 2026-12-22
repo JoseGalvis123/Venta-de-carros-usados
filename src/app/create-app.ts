@@ -9,8 +9,11 @@ import { logger } from '../shared/logger.ts';
 import type { OperationLog } from '../shared/operation-log.ts';
 import { createTaskRepository } from '../tasks/task.repository.ts';
 import { createTaskRouter } from '../tasks/task.routes.ts';
+import { createUserRepository } from '../users/user.repository.ts';
+import { createUserRouter } from '../users/user.routes.ts';
 import { createVehicleRepository } from '../vehicles/vehicle.repository.ts';
 import { createVehicleRouter } from '../vehicles/vehicle.routes.ts';
+
 
 /** Ruta donde Vite genera los archivos estáticos del frontend en producción (npm run build). */
 const webDist = path.resolve(import.meta.dirname, '../../dist/web');
@@ -90,6 +93,8 @@ export function createApp({
   // Monta los routers de cada funcionalidad conectándolos con su repositorio SQL.
   app.use('/api/tasks', createTaskRouter(createTaskRepository(pool)));
   app.use('/api/vehicles', createVehicleRouter(createVehicleRepository(pool)));
+  // --- Montaje de /api/users antes del 404 y tras express.json() ---
+  app.use('/api/users', createUserRouter(createUserRepository(pool)));
 
   // Responde 404 en JSON para cualquier ruta bajo /api que no exista.
   app.use('/api', (_req, res) => {
