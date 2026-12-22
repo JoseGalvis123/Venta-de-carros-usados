@@ -1,7 +1,7 @@
 ﻿import { z } from 'zod';
 
 // --- Roles de dominio de AutoSelect VE (base para H11.1 y futura autorización H11.2) ---
-export const UserRole = z.enum(['comprador', 'vendedor', 'concesionario']);
+export const UserRole = z.enum(['comprador', 'vendedor', 'concesionario', 'admin']);
 export type UserRole = z.infer<typeof UserRole>;
 
 // --- Contrato base de perfil (reutilizado en altas/ediciones sin contraseña) ---
