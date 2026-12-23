@@ -51,7 +51,11 @@ afterAll(async () => {
 describe('API /api/vehicles', () => {
   // Verifica creación (POST), listado general (GET /) y consulta individual (GET /:id).
   it('crea un vehículo y lo devuelve en GET /api/vehicles y GET /api/vehicles/:id', async () => {
-    const created = await request(app).post('/api/vehicles').send(sampleVehicle);
+  // H11.2 · Se envía x-user-role: vendedor porque POST /api/vehicles exige autenticación y rol autorizado.  
+    const created = await request(app)
+      .post('/api/vehicles')
+      .set('x-user-role', 'vendedor')
+      .send(sampleVehicle);
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({
       id: 1,
@@ -71,8 +75,10 @@ describe('API /api/vehicles', () => {
 
   // Comprueba que Zod rechaza precios negativos con código HTTP 400.
   it('rechaza datos inválidos con 400', async () => {
+  // H11.2 · Pasa primero el guard de rol para verificar que Zod siga devolviendo 400 ante datos inválidos.
     const res = await request(app)
       .post('/api/vehicles')
+      .set('x-user-role', 'vendedor')
       .send({ ...sampleVehicle, priceUsd: -500 });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Datos no válidos');
@@ -80,27 +86,33 @@ describe('API /api/vehicles', () => {
 
   // Comprueba la actualización completa de un vehículo mediante PUT /api/vehicles/:id.
   it('edita un vehículo existente con PUT /api/vehicles/:id', async () => {
-    await request(app).post('/api/vehicles').send(sampleVehicle);
-    const updated = await request(app)
-      .put('/api/vehicles/1')
-      .send({ ...sampleVehicle, priceUsd: 15800, status: 'reservado' });
-    expect(updated.status).toBe(200);
-    expect(updated.body).toMatchObject({ priceUsd: 15800, status: 'reservado' });
+  // H11.2 · Se envía x-user-role: vendedor para pasar requireAuth y requireRole en POST y PUT.
+  await request(app).post('/api/vehicles').set('x-user-role', 'vendedor').send(sampleVehicle);
+  // Verifica el código 200 y el cuerpo actualizado tras pasar el guard de rol vendedor.
+const updated = await request(app)
+  .put('/api/vehicles/1')
+  .set('x-user-role', 'vendedor')
+  .send({ ...sampleVehicle, priceUsd: 15800, status: 'reservado' });
+expect(updated.status).toBe(200);
+expect(updated.body).toMatchObject({ priceUsd: 15800, status: 'reservado' });
   });
 
   // Comprueba el borrado físico (204) y que una consulta posterior devuelva 404.
   it('elimina un vehículo con DELETE /api/vehicles/:id y luego responde 404', async () => {
-    await request(app).post('/api/vehicles').send(sampleVehicle);
-    expect((await request(app).delete('/api/vehicles/1')).status).toBe(204);
-    expect((await request(app).get('/api/vehicles/1')).status).toBe(404);
+  // H11.2 · El alta previa usa vendedor; DELETE exige admin (único rol autorizado para borrar).
+  await request(app).post('/api/vehicles').set('x-user-role', 'vendedor').send(sampleVehicle);
+  expect((await request(app).delete('/api/vehicles/1').set('x-user-role', 'admin')).status).toBe(204);
+  expect((await request(app).get('/api/vehicles/1')).status).toBe(404);
   });
 
   // Valida que las consultas parametrizadas ($1, $2...) neutralizan intentos de inyección SQL.
   it('no permite inyección SQL en brand y model: se guarda como texto literal', async () => {
     const malicious = "Toyota'); DROP TABLE vehicles; --";
-    const res = await request(app)
-      .post('/api/vehicles')
-      .send({ ...sampleVehicle, brand: malicious });
+  // H11.2 · Se autentica como vendedor para llegar al controlador y validar el escapado de parámetros.
+  const res = await request(app)
+    .post('/api/vehicles')
+    .set('x-user-role', 'vendedor')
+    .send({ ...sampleVehicle, brand: malicious });
     expect(res.status).toBe(201);
     expect(res.body.brand).toBe(malicious);
     expect((await request(app).get('/api/vehicles')).body).toHaveLength(1);
@@ -148,7 +160,9 @@ describe('API /api/vehicles', () => {
     });
 
     // Paso 4: Consultamos el reporte SQL y validamos HTTP 200 y las 2 filas agrupadas.
-    const report = await request(app).get('/api/vehicles/reports/sellers');
+    const report = await request(app)
+    .get('/api/vehicles/reports/sellers')
+    .set('x-user-role', 'concesionario');
     expect(report.status).toBe(200);
     expect(report.body).toHaveLength(2);
 
