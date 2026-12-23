@@ -134,13 +134,19 @@ expect(updated.body).toMatchObject({ priceUsd: 15800, status: 'reservado' });
     // - Vehículo A: $15.000 USD, estado 'disponible' (cuenta en totalVehicles y en availableVehicles).
     // - Vehículo B: $25.000 USD, estado 'vendido' (cuenta en totalVehicles, pero NO en availableVehicles).
     // Resultado esperado para sellerId = 1: total = 2, disponibles = 1, promedio = $20.000, total valor = $40.000.
-    await request(app).post('/api/vehicles').send({
+    await request(app)
+     .post('/api/vehicles')
+     .set('x-user-role', 'vendedor')
+     .send({
       ...sampleVehicle,
       sellerId: 1,
       priceUsd: 15000,
       status: 'disponible',
     });
-    await request(app).post('/api/vehicles').send({
+    await request(app)
+     .post('/api/vehicles')
+     .set('x-user-role', 'vendedor')
+     .send({
       ...sampleVehicle,
       sellerId: 1,
       model: 'Hilux',
@@ -148,9 +154,12 @@ expect(updated.body).toMatchObject({ priceUsd: 15800, status: 'reservado' });
       status: 'vendido',
     });
 
-    // Paso 3: Insertamos 1 vehículo de $50.000 USD ('disponible') para el Concesionario 2 (sellerId = 2).
-    // Como $50.000 > $40.000, la cláusula ORDER BY total_inventory_value_usd DESC debe ubicarlo de primero.
-    await request(app).post('/api/vehicles').send({
+  // Paso 3: Insertamos 1 vehículo de $50.000 USD ('disponible') para el Concesionario 2 (sellerId = 2).
+  // Como $50.000 > $40.000, la cláusula ORDER BY total_inventory_value_usd DESC debe ubicarlo de primero.
+    await request(app)
+     .post('/api/vehicles')
+     .set('x-user-role', 'vendedor')
+     .send({
       ...sampleVehicle,
       sellerId: 2,
       brand: 'Ford',
@@ -201,15 +210,19 @@ expect(updated.body).toMatchObject({ priceUsd: 15800, status: 'reservado' });
     );
     const buyerId = buyer.rows[0]!.id;
 
-    // 2. Publicamos un vehículo disponible (sellerId = 1).
-    const created = await request(app).post('/api/vehicles').send(sampleVehicle);
-    expect(created.status).toBe(201);
-    const vehicleId = created.body.id as number;
+ // 2. Publicamos un vehículo disponible (sellerId = 1).
+const created = await request(app)
+  .post('/api/vehicles')
+  .set('x-user-role', 'vendedor')
+  .send(sampleVehicle);
+expect(created.status).toBe(201);
+const vehicleId = created.body.id as number;
 
-    // 3. Ejecutamos la reserva transaccional sobre las 3 tablas.
-    const reservation = await request(app)
-      .post(`/api/vehicles/${vehicleId}/reserve`)
-      .send({
+// 3. Ejecutamos la reserva transaccional sobre las 3 tablas.
+const reservation = await request(app)
+  .post(`/api/vehicles/${vehicleId}/reserve`)
+  .set('x-user-role', 'comprador')
+  .send({
         buyerId,
         scheduledAt: '2026-12-20T15:00:00.000Z',
         location: 'Concesionario AutoSelect Las Mercedes, Caracas',
