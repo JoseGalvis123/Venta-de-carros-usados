@@ -246,18 +246,22 @@ expect(updated.body).toMatchObject({ priceUsd: 15800, status: 'reservado' });
   // Si el INSERT en appointments falla por llave foránea (buyerId inexistente),
   // el UPDATE previo en vehicles se revierte y el vehículo sigue 'disponible'.
   it('POST /api/vehicles/:id/reserve ejecuta ROLLBACK y mantiene el vehículo disponible si falla appointments (H10.6)', async () => {
-    const created = await request(app).post('/api/vehicles').send(sampleVehicle);
+    const created = await request(app)
+  .post('/api/vehicles')
+  .set('x-user-role', 'vendedor')
+  .send(sampleVehicle);
     expect(created.status).toBe(201);
     const vehicleId = created.body.id as number;
 
     // Intentamos reservar con un buyerId = 999999 que no existe en users (viola FK 23503 en appointments).
     const failed = await request(app)
-      .post(`/api/vehicles/${vehicleId}/reserve`)
-      .send({
-        buyerId: 999999,
-        scheduledAt: '2026-12-20T15:00:00.000Z',
-        location: 'Centro Comercial Sambil, Caracas',
-      });
+  .post(`/api/vehicles/${vehicleId}/reserve`)
+  .set('x-user-role', 'comprador')
+  .send({
+    buyerId: 999999,
+    scheduledAt: '2026-12-20T15:00:00.000Z',
+    location: 'Centro Comercial Sambil, Caracas',
+  });
 
     expect(failed.status).toBe(400);
 
