@@ -13,6 +13,8 @@ import { z } from 'zod';
 import { parseVehiclesCsv, vehiclesToCsv } from './vehicle.csv.ts';
 import { VehicleInput, VehicleReservationInput } from './vehicle.model.ts';
 import type { VehicleRepository } from './vehicle.repository.ts';
+//Importa los middlewares de autenticación (401) y autorización por rol (403).
+import { requireAuth, requireRole } from '../shared/role.middleware.ts';
 
 /** Valida que el parámetro :id de la URL sea un número entero positivo. */
 const IdParam = z.coerce.number().int().positive();
@@ -38,6 +40,9 @@ export function createVehicleRouter(vehicles: VehicleRepository): Router {
   // Historia H5.3 · Importa múltiples vehículos desde un cuerpo text/csv o text/plain.
   router.post(
     '/import/csv',
+  // H11.2 · Requiere sesión/cabecera válida (401) y rol de inventario (403).
+    requireAuth,
+    requireRole('vendedor', 'concesionario', 'admin'),
     express.text({ type: ['text/csv', 'text/plain'], limit: '1mb' }),
     async (req, res) => {
       const rawCsv = typeof req.body === 'string' ? req.body : '';
@@ -57,10 +62,15 @@ export function createVehicleRouter(vehicles: VehicleRepository): Router {
     },
   );
 
-  // Historia H10.4 · Reporte agregado por vendedor/concesionario (INNER JOIN users + vehicles con GROUP BY).
-  router.get('/reports/sellers', async (_req, res) => {
+  // H11.2 · Reporte agregado reservado a concesionario y admin (401 sin auth, 403 sin permiso).
+router.get(
+  '/reports/sellers',
+  requireAuth,
+  requireRole('concesionario', 'admin'),
+  async (_req, res) => {
     res.json(await vehicles.getSellerInventoryReport());
-  });
+  },
+);
 
   // Busca un vehículo específico por su ID numérico; devuelve 404 si no existe.
   router.get('/:id', async (req, res) => {
@@ -72,36 +82,54 @@ export function createVehicleRouter(vehicles: VehicleRepository): Router {
     res.json(vehicle);
   });
 
-  // Valida el cuerpo JSON con VehicleInput e inserta un nuevo vehículo (201 Created).
-  router.post('/', async (req, res) => {
+  // H11.2 · Alta de vehículos restringida a roles de inventario.
+router.post(
+  '/',
+  requireAuth,
+  requireRole('vendedor', 'concesionario', 'admin'),
+  async (req, res) => {
     const input = VehicleInput.parse(req.body);
     res.status(201).json(await vehicles.create(input));
-  });
+  },
+);
 
-  // Valida el ID y los nuevos campos para actualizar un vehículo existente.
-  router.put('/:id', async (req, res) => {
-    const vehicle = await vehicles.update(IdParam.parse(req.params.id), VehicleInput.parse(req.body));
+ // H11.2 · Edición de vehículos restringida a roles de inventario.
+router.put(
+  '/:id',
+  requireAuth,
+  requireRole('vendedor', 'concesionario', 'admin'),
+  async (req, res) => {
+    const vehicle = await vehicles.update(
+      IdParam.parse(req.params.id),
+      VehicleInput.parse(req.body),
+    );
     if (!vehicle) {
       res.status(404).json({ error: 'Vehículo no encontrado' });
       return;
     }
     res.json(vehicle);
-  });
+  },
+);
 
-  // Elimina el vehículo por ID; devuelve 204 si se borró o 404 si no existía.
-  router.delete('/:id', async (req, res) => {
+  // H11.2 · Solo 'admin' puede eliminar vehículos.
+  // Si no hay usuario autenticado -> requireAuth responde 401.
+  // Si hay usuario pero su rol no es 'admin' -> requireRole responde 403.
+  router.delete(
+  '/:id',
+  requireAuth,
+  requireRole('admin'),
+  async (req, res) => {
     const removed = await vehicles.remove(IdParam.parse(req.params.id));
     res.status(removed ? 204 : 404).end();
-  });
+  },
+);
 
-  // Elimina el vehículo por ID; devuelve 204 si se borró o 404 si no existía.
-  router.delete('/:id', async (req, res) => {
-    const removed = await vehicles.remove(IdParam.parse(req.params.id));
-    res.status(removed ? 204 : 404).end();
-  });
-
-  // Historia H10.6 · Reserva un vehículo y agenda cita en una transacción multi-tabla.
-  router.post('/:id/reserve', async (req, res) => {
+// H11.2 · Reservas requieren usuario autenticado con rol válido del dominio.
+router.post(
+  '/:id/reserve',
+  requireAuth,
+  requireRole('comprador', 'vendedor', 'concesionario', 'admin'),
+  async (req, res) => {
     const vehicleId = IdParam.parse(req.params.id);
     const input = VehicleReservationInput.parse(req.body);
     const result = await vehicles.reserveVehicle(vehicleId, input);
@@ -116,8 +144,8 @@ export function createVehicleRouter(vehicles: VehicleRepository): Router {
     }
 
     res.status(201).json(result.data);
-  });
-
+  },
+);
   return router;
 }
 

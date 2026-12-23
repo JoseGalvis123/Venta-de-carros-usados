@@ -18,24 +18,28 @@ export function createUserRouter(users: VehicleUserRepository): Router {
       return;
     }
 
-    const { fullName, email, phone, role, city, password } = parsed.data;
-    const existing = await users.findByEmail(email);
-    if (existing) {
-      res.status(409).json({ error: 'El correo electrónico ya está registrado' });
-      return;
-    }
+ // Blindaje anti-escalada (H11.2): ignora cualquier `role` enviado en el body
+  // (por ejemplo `admin`) y fuerza `'comprador'` en el registro público.
+  const { fullName, email, phone, city, password } = parsed.data;
+  const registrationRole = 'comprador' as const;
+  const existing = await users.findByEmail(email);
+  if (existing) {
+    res.status(409).json({ error: 'El correo electrónico ya está registrado' });
+    return;
+  }
 
-    try {
-      const passwordHash = await hashPassword(password);
-      // createWithPasswordHash retorna la entidad pública User sin exponer passwordHash.
-      const user = await users.createWithPasswordHash({
-        fullName,
-        email,
-        phone,
-        role,
-        city,
-        passwordHash,
-      });
+  try {
+    const passwordHash = await hashPassword(password);
+    // createWithPasswordHash retorna la entidad pública User sin exponer passwordHash.
+    const user = await users.createWithPasswordHash({
+      fullName,
+      email,
+      phone,
+      role: registrationRole,
+      city,
+      passwordHash,
+    });
+
       res.status(201).json({ user });
     } catch (err: unknown) {
       // Respaldo ante condición de carrera en restricción UNIQUE de PostgreSQL.
