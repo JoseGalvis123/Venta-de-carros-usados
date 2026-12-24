@@ -187,9 +187,13 @@ export function startTaskView(): void {
 
   // 4. Atajos de teclado globales: Ctrl+Z para deshacer y Ctrl+Y (o Ctrl+Shift+Z) para rehacer
   document.addEventListener('keydown', (event) => {
-    const key = event.key.toLowerCase();
-    const withModifier = event.ctrlKey || event.metaKey;
-    if (!withModifier) return;
+  // Evita el TypeError cuando un evento sintético o autocompletado no trae event.key como string.
+  if (typeof event.key !== 'string') return;
+
+  const withModifier = event.ctrlKey || event.metaKey;
+  if (!withModifier) return;
+
+  const key = event.key.toLowerCase();
 
     if (key === 'z' && !event.shiftKey) {
       if (!history.canUndo) return;

@@ -104,6 +104,7 @@ export function startVehicleView(): void {
     for (const v of sorted.slice(0, 25)) {
       const li = document.createElement('li');
       li.className = 'task-item';
+      li.dataset.vehicleId = String(v.id);
 
       const mainText = document.createElement('span');
       mainText.textContent = `${v.brand} ${v.model} (${v.year}) · $${v.priceUsd.toLocaleString('en-US')} · ${v.mileageKm.toLocaleString('es-VE')} km · ${v.city}`;
@@ -190,6 +191,7 @@ export function startVehicleView(): void {
   algoSelect.addEventListener('change', renderList);
 
   // Carga inicial desde la API REST al montar la vista
+  const loadVehicles = () => {
   void vehicleApi
     .list()
     .then((vehicles) => {
@@ -202,6 +204,9 @@ export function startVehicleView(): void {
         errorEl.textContent = 'No se pudo cargar el inventario de vehículos desde la API.';
       }
     });
+};
+
+loadVehicles();
 
     // Historia H10.4 · Carga y renderiza en el DOM el reporte SQL relacional (INNER JOIN + GROUP BY).
   // 1. Referenciamos los elementos HTML creados en index.html para la tabla, su barra de estado y el botón.
@@ -209,54 +214,69 @@ export function startVehicleView(): void {
   const reportStatus = document.getElementById('seller-report-status');
   const refreshReportBtn = document.getElementById('refresh-seller-report');
 
-  // 2. Función que consulta GET /api/vehicles/reports/sellers y construye las filas <tr> en pantalla.
+  // Carga de forma segura el reporte SQL de vendedores según el rol de la sesión activa.
   const loadSellerReport = () => {
-    // Si la tabla no existe en el DOM (por ejemplo, en un entorno de prueba parcial), salimos sin error.
-    if (!reportBody) return;
+  // Evita fallos en vistas parciales o pruebas donde el cuerpo de la tabla aún no existe.
+  if (!reportBody) return;
 
-    void vehicleApi
-      .getSellerReport()
-      .then((rows) => {
-        // Limpiamos filas anteriores antes de pintar los datos actualizados desde PostgreSQL.
-        reportBody.replaceChildren();
+  // Lee el usuario persistido en localStorage para evaluar permisos antes de tocar la API.
+  const rawUser = localStorage.getItem('autoselect_user');
+  const parsedUser = rawUser ? (JSON.parse(rawUser) as { role?: string }) : null;
+  const role = parsedUser?.role?.toLowerCase();
 
-        // Actualizamos la barra de estado indicando cuántos vendedores devolvió la consulta GROUP BY.
-        if (reportStatus) {
-          reportStatus.textContent = `Consulta SQL (INNER JOIN users + vehicles · GROUP BY): ${rows.length} vendedores con inventario activo.`;
+  // Corta la petición para COMPRADOR (o sesión sin rol autorizado) y evita el 401 en consola.
+  if (role !== 'admin' && role !== 'seller') {
+    reportBody.replaceChildren();
+    if (reportStatus) {
+      reportStatus.textContent = 'Reporte de vendedores disponible para roles vendedor o administrador.';
+    }
+    return;
+  }
+
+  // Dispara GET /api/vehicles/reports/sellers solo cuando el usuario tiene permiso.
+  void vehicleApi
+    .getSellerReport()
+    .then((rows) => {
+      // Limpia filas anteriores antes de pintar los datos actualizados desde PostgreSQL.
+      reportBody.replaceChildren();
+
+      // Actualiza la barra de estado indicando cuántos vendedores devolvió la consulta GROUP BY.
+      if (reportStatus) {
+        reportStatus.textContent = `Consulta SQL (INNER JOIN users + vehicles · GROUP BY): ${rows.length} vendedores`;
+      }
+
+      // Por cada vendedor agrupado, crea una fila <tr> y 7 celdas <td> con sus métricas.
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        const cells = [
+          row.sellerName,
+          row.sellerRole,
+          row.sellerCity,
+          String(row.totalVehicles),
+          String(row.availableVehicles),
+          // Formatea los montos monetarios en dólares con 2 decimales (ej. $18,500.00).
+          `$${row.averagePriceUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+          `$${row.totalInventoryValueUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+        ];
+
+        for (const text of cells) {
+          const td = document.createElement('td');
+          // Usa textContent (nunca innerHTML) para prevenir inyección XSS con nombres de vendedores.
+          td.textContent = text;
+          td.style.padding = '0.45rem 0.5rem';
+          tr.appendChild(td);
         }
 
-        // Por cada vendedor agrupado, creamos una fila <tr> y 7 celdas <td> con sus métricas.
-        for (const row of rows) {
-          const tr = document.createElement('tr');
-          const cells = [
-            row.sellerName,
-            row.sellerRole,
-            row.sellerCity,
-            String(row.totalVehicles),
-            String(row.availableVehicles),
-            // Formateamos los montos monetarios en dólares con 2 decimales (ej. $18,500.00).
-            `$${row.averagePriceUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
-            `$${row.totalInventoryValueUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
-          ];
-
-          for (const text of cells) {
-            const td = document.createElement('td');
-            // Usamos textContent (nunca innerHTML) para prevenir inyección XSS con nombres de vendedores.
-            td.textContent = text;
-            td.style.padding = '0.45rem 0.5rem';
-            tr.appendChild(td);
-          }
-
-          reportBody.appendChild(tr);
-        }
-      })
-      .catch(() => {
-        // Si el backend o PostgreSQL no responden, informamos en la barra de estado sin romper la página.
-        if (reportStatus) {
-          reportStatus.textContent = 'No se pudo cargar el reporte agregado de vendedores.';
-        }
-      });
-  };
+        reportBody.appendChild(tr);
+      }
+    })
+    .catch(() => {
+      // Si el backend o PostgreSQL no responden, informa en la barra de estado sin romper la página.
+      if (reportStatus) {
+        reportStatus.textContent = 'No se pudo cargar el reporte agregado de vendedores.';
+      }
+    });
+};
 
   // 3. Conectamos el botón "Actualizar reporte" y ejecutamos la primera carga al abrir la aplicación.
   refreshReportBtn?.addEventListener('click', loadSellerReport);
@@ -455,4 +475,10 @@ export function startVehicleView(): void {
         }
       });
     }
+    const handleVehiclesChanged = () => {
+    loadVehicles();
+    loadSellerReport();
+  };
+
+  window.addEventListener('autoselect:vehicles-changed', handleVehiclesChanged);
 }
