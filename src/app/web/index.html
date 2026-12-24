@@ -1,83 +1,22 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="AutoSelect VE · Gestión de inventario y tareas con estructuras de datos" />
+    <meta name="description" content="AutoSelect VE · Catálogo, roles, inventario y gestión full-stack" />
     <title>AutoSelect VE</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <!-- Encabezado principal de la aplicación -->
+    <!-- Cabecera principal (estética del clon) -->
     <header class="site-header">
-      <h1>AutoSelect VE</h1>
-      <p>Panel de gestión con historial de acciones (Ctrl+Z / Ctrl+Y) y catálogo ordenable.</p>
-    </header>
+      <div class="container header-inner">
+        <a href="#top" class="brand">
+          <span class="brand-badge">AS</span>
+          <span>AutoSelect VE</span>
+        </a>
 
-    <main>
-      <!-- Sección 1: Formulario para crear nuevos registros.
-           Conserva los mismos IDs (#task-form, #task-title) que validan las pruebas E2E de Playwright. -->
-      <section aria-labelledby="new-task-title">
-        <h2 id="new-task-title">Nueva tarea</h2>
-        <form id="task-form" novalidate>
-          <label for="task-title">Título</label>
-          <div class="row">
-            <input id="task-title" name="title" type="text" maxlength="120" required autocomplete="off" />
-            <button type="submit">Agregar</button>
-          </div>
-          <!-- Mensaje accesible (role="alert") donde se muestran errores de validación -->
-          <p id="form-error" class="error" role="alert"></p>
-        </form>
-      </section>
-
-      <!-- Sección 2: Listado activo y controles de las pilas Deshacer / Rehacer (Historia H3.2) -->
-      <section aria-labelledby="list-title">
-        <div class="section-header">
-          <h2 id="list-title">Tareas <span id="task-count" class="count"></span></h2>
-
-          <!-- Grupo de botones conectados a #undoStack y #redoStack en task.view.ts -->
-          <div class="history-actions" role="group" aria-label="Historial de acciones">
-            <button id="undo-btn" type="button" class="secondary" disabled title="Deshacer (Ctrl+Z)">
-              Deshacer (Ctrl+Z)
-            </button>
-            <button id="redo-btn" type="button" class="secondary" disabled title="Rehacer (Ctrl+Y)">
-              Rehacer (Ctrl+Y)
-            </button>
-          </div>
-        </div>
-
-        <!-- Barra de estado en vivo que muestra el tamaño actual de ambas pilas -->
-        <p id="history-status" class="muted status-bar" aria-live="polite"></p>
-
-        <!-- Lista dinámica donde TypeScript inserta cada <li> -->
-        <ul id="task-list" class="task-list"></ul>
-        <p id="empty-state" class="muted" hidden>Todavía no hay tareas.</p>
-      </section>
-
-      <!-- Sección 3: Catálogo de Vehículos con ordenamiento (H4.1) y búsqueda en vivo (H4.2) -->
-      <section aria-labelledby="vehicles-title">
-        <div class="section-header">
-          <h2 id="vehicles-title">Inventario de Vehículos <span id="vehicle-count" class="count"></span></h2>
-
-          <div class="history-actions" role="group" aria-label="Controles de ordenamiento">
-            <!-- Selector de los 3 criterios solicitados en H4.1 -->
-            <label for="vehicle-sort-criterion" class="muted">Ordenar por:</label>
-            <select id="vehicle-sort-criterion" aria-label="Criterio de ordenamiento">
-              <option value="price-asc">Precio (menor a mayor)</option>
-              <option value="year-desc">Año (más reciente)</option>
-              <option value="mileage-asc">Kilometraje (menor desgaste)</option>
-            </select>
-
-            <!-- Selector del algoritmo escrito a mano en src/shared/algorithms/sort.ts -->
-            <select id="vehicle-sort-algorithm" aria-label="Algoritmo de ordenamiento">
-              <option value="mergeSort">Mergesort · O(n log n) estable</option>
-              <option value="quickSort">Quicksort · O(n log n) promedio</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Controles de búsqueda en tiempo real y búsqueda binaria exacta (Historia H4.2) -->
-        <div class="row" style="margin-bottom: 0.75rem; gap: 0.5rem; flex-wrap: wrap;">
+        <form class="search-bar" role="search" onsubmit="return false;">
           <input
             id="vehicle-search"
             type="search"
@@ -85,74 +24,283 @@
             aria-label="Buscar vehículos por texto"
             autocomplete="off"
           />
-          <input
-            id="vehicle-binary-price"
-            type="number"
-            min="1"
-            step="any"
-            placeholder="Precio exacto USD (búsqueda binaria)..."
-            aria-label="Buscar precio exacto con búsqueda binaria"
-          />
-        </div>
+          <button id="header-search-btn" type="button">Buscar</button>
+        </form>
 
-        <!-- Barra de estado que muestra cantidad de coincidencias y milisegundos de ejecución -->
-        <p id="vehicle-search-status" class="muted status-bar" aria-live="polite"></p>
-        <!-- IMPORTANTE: Usa aria-live="polite" (NO role="alert") para no romper las pruebas E2E de Playwright -->
-        <p id="vehicle-error" class="error" aria-live="polite"></p>
-        <!-- H6.3 · Controles de geolocalización para filtrar vehículos por zona cercana -->
-        <!-- Botón que dispara navigator.geolocation.getCurrentPosition() al hacer clic -->
-        <button id="vehicle-locate-btn" type="button">Usar mi ubicación</button>
-        <!-- Span accesible que anuncia coordenadas, ciudad detectada o fallos de permiso -->
-        <span id="vehicle-geo-status" aria-live="polite"></span>
-        <ul id="vehicle-list" class="task-list"></ul>
-        
-        <!-- Zona de destino para arrastrar y soltar vehículos hacia la comparación rápida (H6.2) -->
-        <section id="vehicle-drop-zone" aria-label="Zona para soltar vehículos">
-        <!-- Título visible que orienta al usuario sobre la interacción de arrastre -->
-        <h3>Comparador rápido (arrastra un vehículo aquí)</h3>
-        <!-- Lista donde se irán agregando sin duplicados los vehículos soltados -->
-        <ul id="vehicle-dropped-list"></ul>
-      </section>
-      </section>
-      <!-- Sección 4: Reporte SQL relacional con INNER JOIN y GROUP BY (Historia H10.4) -->
-    <!-- aria-labelledby vincula esta tarjeta con su título <h2> para lectores de pantalla -->
-    <section aria-labelledby="seller-report-title">
-      <div class="section-header">
-        <h2 id="seller-report-title">Reporte por Vendedor / Concesionario (JOIN + GROUP BY)</h2>
-        <!-- Botón que permite refrescar manualmente la consulta SQL sin recargar toda la página -->
-        <button id="refresh-seller-report" type="button" class="secondary">Actualizar reporte</button>
+        <nav class="main-nav" aria-label="Navegación principal">
+          <a href="#vehicles-section">Catálogo</a>
+          <a href="#crud-section">Inventario</a>
+          <a href="#tasks-section">Tareas</a>
+          <a href="#seller-report-section">Vendedores</a>
+        </nav>
       </div>
+    </header>
 
-      <!-- Barra de estado informativa: usa aria-live="polite" en lugar de role="alert"
-           para anunciar cuántos vendedores se cargaron sin interferir con las pruebas E2E -->
-      <p id="seller-report-status" class="muted status-bar" aria-live="polite"></p>
+    <!-- Barra de sesión y rol (H11.2) -->
+    <div class="auth-bar" aria-label="Estado de sesión">
+      <div class="container auth-bar-inner">
+        <div class="auth-status">
+          <span>Sesión:</span>
+          <strong id="auth-user-label">Invitado (sin autenticar)</strong>
+          <span id="auth-role-badge" class="role-pill">guest</span>
+        </div>
+        <div class="history-actions">
+          <button id="open-auth-modal-btn" type="button" class="btn btn-primary btn-sm">
+            Iniciar sesión / Registrarse
+          </button>
+          <button id="logout-btn" type="button" class="btn btn-outline btn-sm" hidden>
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    </div>
 
-      <!-- Contenedor con desplazamiento horizontal para que la tabla no desborde en pantallas pequeñas -->
-      <div style="overflow-x: auto;">
-        <table id="seller-report-table" style="width: 100%; border-collapse: collapse; text-align: left;">
-          <thead>
-            <tr>
-              <th>Vendedor / Concesionario</th>
-              <th>Rol</th>
-              <th>Ciudad</th>
-              <th>Total</th>
-              <th>Disponibles</th>
-              <th>Precio Promedio</th>
-              <th>Valor Inventario</th>
-            </tr>
-          </thead>
-          <!-- Cuerpo vacío que vehicle.view.ts llena dinámicamente creando filas <tr> seguras con textContent -->
-          <tbody id="seller-report-body"></tbody>
-        </table>
+    <!-- Hero del clon -->
+    <section class="hero" id="top">
+      <div class="container hero-content">
+        <h1>Vehículos usados verificados en Venezuela</h1>
+        <p>
+          Compara por precio, año y kilometraje, gestiona el inventario con control de roles y mantén
+          el historial de tareas con Deshacer/Rehacer (Ctrl+Z / Ctrl+Y).
+        </p>
+        <div class="quick-filters" aria-label="Filtros rápidos">
+          <button type="button" class="chip" data-quick-filter="Toyota">Toyota</button>
+          <button type="button" class="chip" data-quick-filter="Ford">Ford</button>
+          <button type="button" class="chip" data-quick-filter="Caracas">Caracas</button>
+          <button type="button" class="chip" data-quick-filter="Valencia">Valencia</button>
+          <button type="button" class="chip" data-quick-filter="">Todos</button>
+        </div>
       </div>
     </section>
+
+    <main class="container">
+      <!-- Sección 1: Catálogo de Vehículos (H4.1, H4.2, H6.2, H6.3) -->
+      <section class="section" id="vehicles-section" aria-labelledby="vehicles-title">
+        <div class="surface-card">
+          <div class="section-header">
+            <h2 id="vehicles-title" class="section-title">
+              Inventario de Vehículos <span id="vehicle-count" class="count"></span>
+            </h2>
+
+            <div class="history-actions" role="group" aria-label="Controles de ordenamiento">
+              <label for="vehicle-sort-criterion" class="muted">Ordenar por:</label>
+              <select id="vehicle-sort-criterion" aria-label="Criterio de ordenamiento">
+                <option value="price-asc">Precio (menor a mayor)</option>
+                <option value="year-desc">Año (más reciente)</option>
+                <option value="mileage-asc">Kilometraje (menor desgaste)</option>
+              </select>
+
+              <select id="vehicle-sort-algorithm" aria-label="Algoritmo de ordenamiento">
+                <option value="mergeSort">Mergesort · O(n log n) estable</option>
+                <option value="quickSort">Quicksort · O(n log n) promedio</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom: 0.75rem; flex-wrap: wrap;">
+            <input
+              id="vehicle-binary-price"
+              type="number"
+              min="1"
+              step="any"
+              placeholder="Precio exacto USD (búsqueda binaria)..."
+              aria-label="Buscar precio exacto con búsqueda binaria"
+            />
+            <button id="vehicle-locate-btn" type="button" class="btn btn-outline btn-sm">
+              Usar mi ubicación
+            </button>
+            <span id="vehicle-geo-status" class="muted" aria-live="polite"></span>
+          </div>
+
+          <p id="vehicle-search-status" class="muted status-bar" aria-live="polite"></p>
+          <p id="vehicle-error" class="error" aria-live="polite"></p>
+
+          <ul id="vehicle-list" class="task-list vehicles-grid"></ul>
+
+          <!-- Comparador rápido por Drag & Drop (H6.2) -->
+          <section id="vehicle-drop-zone" class="vehicle-drop-zone" aria-label="Zona para soltar vehículos">
+            <h3>Comparador rápido (arrastra un vehículo aquí)</h3>
+            <ul id="vehicle-dropped-list"></ul>
+          </section>
+        </div>
+      </section>
+
+      <!-- Sección 2: Alta y baja de vehículos (protegida por rol en backend + UI) -->
+      <section class="section" id="crud-section" aria-labelledby="crud-title">
+        <div class="surface-card">
+          <div class="section-header">
+            <h2 id="crud-title" class="section-title">Gestión de Inventario (Alta / Baja)</h2>
+            <span id="crud-permission-hint" class="muted">
+              Requiere sesión con rol vendedor, concesionario o admin para crear; admin para eliminar.
+            </span>
+          </div>
+
+          <form id="vehicle-create-form" class="form-grid" novalidate>
+            <div class="form-field">
+              <label for="veh-brand">Marca</label>
+              <input id="veh-brand" name="brand" type="text" required placeholder="Toyota" />
+            </div>
+            <div class="form-field">
+              <label for="veh-model">Modelo</label>
+              <input id="veh-model" name="model" type="text" required placeholder="Corolla" />
+            </div>
+            <div class="form-field">
+              <label for="veh-year">Año</label>
+              <input id="veh-year" name="year" type="number" min="1980" max="2027" required value="2018" />
+            </div>
+            <div class="form-field">
+              <label for="veh-price">Precio USD</label>
+              <input id="veh-price" name="priceUsd" type="number" min="1" required value="12500" />
+            </div>
+            <div class="form-field">
+              <label for="veh-mileage">Kilometraje</label>
+              <input id="veh-mileage" name="mileageKm" type="number" min="0" required value="85000" />
+            </div>
+            <div class="form-field">
+              <label for="veh-city">Ciudad</label>
+              <input id="veh-city" name="city" type="text" required value="Caracas" />
+            </div>
+            <div class="form-field" style="justify-content: flex-end;">
+              <button id="vehicle-create-btn" type="submit" class="btn btn-primary">
+                Agregar vehículo
+              </button>
+            </div>
+          </form>
+
+          <p id="vehicle-crud-feedback" class="status-bar" aria-live="polite" style="margin-top: 10px;"></p>
+        </div>
+      </section>
+
+      <!-- Sección 3: Tareas e historial Ctrl+Z / Ctrl+Y (E2E Playwright) -->
+      <section class="section" id="tasks-section" aria-labelledby="new-task-title">
+        <div class="surface-card">
+          <h2 id="new-task-title" class="section-title" style="margin-bottom: 10px;">Nueva tarea</h2>
+          <form id="task-form" novalidate>
+            <label for="task-title">Título</label>
+            <div class="row">
+              <input id="task-title" name="title" type="text" maxlength="120" required autocomplete="off" />
+              <button type="submit" class="btn btn-primary">Agregar</button>
+            </div>
+            <p id="form-error" class="error" role="alert"></p>
+          </form>
+
+          <div class="section-header" style="margin-top: 18px;">
+            <h2 id="list-title" class="section-title">Tareas <span id="task-count" class="count"></span></h2>
+            <div class="history-actions" role="group" aria-label="Historial de acciones">
+              <button id="undo-btn" type="button" class="btn btn-outline btn-sm" disabled title="Deshacer (Ctrl+Z)">
+                Deshacer (Ctrl+Z)
+              </button>
+              <button id="redo-btn" type="button" class="btn btn-outline btn-sm" disabled title="Rehacer (Ctrl+Y)">
+                Rehacer (Ctrl+Y)
+              </button>
+            </div>
+          </div>
+
+          <p id="history-status" class="muted status-bar" aria-live="polite"></p>
+          <ul id="task-list" class="task-list"></ul>
+          <p id="empty-state" class="muted" hidden>Todavía no hay tareas.</p>
+        </div>
+      </section>
+
+      <!-- Sección 4: Reporte SQL por vendedor (H10.4) -->
+      <section class="section" id="seller-report-section" aria-labelledby="seller-report-title">
+        <div class="surface-card">
+          <div class="section-header">
+            <h2 id="seller-report-title" class="section-title">
+              Reporte por Vendedor / Concesionario (JOIN + GROUP BY)
+            </h2>
+            <button id="refresh-seller-report" type="button" class="btn btn-outline btn-sm">
+              Actualizar reporte
+            </button>
+          </div>
+
+          <p id="seller-report-status" class="muted status-bar" aria-live="polite"></p>
+          <div style="overflow-x: auto;">
+            <table id="seller-report-table" class="report-table">
+              <thead>
+                <tr>
+                  <th>Vendedor / Concesionario</th>
+                  <th>Rol</th>
+                  <th>Ciudad</th>
+                  <th>Total</th>
+                  <th>Disponibles</th>
+                  <th>Precio Promedio</th>
+                  <th>Valor Inventario</th>
+                </tr>
+              </thead>
+              <tbody id="seller-report-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
 
+    <!-- Modal de Login / Registro -->
+    <div id="auth-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="modal-card">
+        <div class="section-header">
+          <h2 id="auth-modal-title" class="section-title">Acceso AutoSelect VE</h2>
+          <button id="close-auth-modal-btn" type="button" class="btn btn-outline btn-sm">Cerrar</button>
+        </div>
+
+        <div class="modal-tabs" role="tablist">
+          <button id="tab-login-btn" type="button" class="btn btn-primary btn-sm">Iniciar sesión</button>
+          <button id="tab-register-btn" type="button" class="btn btn-outline btn-sm">Registrarse</button>
+        </div>
+
+        <form id="login-form" class="form-grid" style="grid-template-columns: 1fr;">
+          <div class="form-field">
+            <label for="login-email">Correo</label>
+            <input id="login-email" type="email" required autocomplete="email" />
+          </div>
+          <div class="form-field">
+            <label for="login-password">Contraseña</label>
+            <input id="login-password" type="password" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn btn-primary">Entrar</button>
+        </form>
+
+        <form id="register-form" class="form-grid" style="grid-template-columns: 1fr;" hidden>
+          <div class="form-field">
+            <label for="reg-name">Nombre completo</label>
+            <input id="reg-name" type="text" required />
+          </div>
+          <div class="form-field">
+            <label for="reg-email">Correo</label>
+            <input id="reg-email" type="email" required />
+          </div>
+          <div class="form-field">
+            <label for="reg-phone">Teléfono</label>
+            <input id="reg-phone" type="text" required />
+          </div>
+          <div class="form-field">
+            <label for="reg-city">Ciudad</label>
+            <input id="reg-city" type="text" required value="Caracas" />
+          </div>
+          <div class="form-field">
+            <label for="reg-password">Contraseña</label>
+            <input id="reg-password" type="password" minlength="6" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Crear cuenta (comprador)</button>
+        </form>
+
+        <p id="auth-feedback" class="error" aria-live="polite" style="margin-top: 10px;"></p>
+      </div>
+    </div>
+
+    <!-- Barra flotante inferior -->
+    <div class="compare-bar" id="compare-bar">
+      <div class="container compare-bar-inner">
+        <span id="compare-bar-text">AutoSelect VE · Comparador por Drag & Drop y control de roles activo</span>
+        <a id="compare-scroll-link" href="#vehicle-drop-zone" class="btn btn-outline btn-sm">Ver comparador</a>      </div>
+    </div>
+
     <footer class="site-footer">
-      <p>AutoSelect VE · Lenguaje de Programación · 2026</p>
+      <div class="container">
+        <p>AutoSelect VE · Lenguaje de Programación · 2026</p>
+      </div>
     </footer>
 
-    <!-- Punto de entrada del frontend compilado por Vite -->
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
